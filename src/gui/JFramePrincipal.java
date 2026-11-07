@@ -18,6 +18,10 @@ import java.awt.GridBagLayout;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 
 public final class JFramePrincipal extends JFrame {
 
@@ -26,6 +30,7 @@ public final class JFramePrincipal extends JFrame {
 	// Colores
 	private static final Color COLOR_FONDO = new Color(18, 30, 48);
 	private static final Color COLOR_DORADO = new Color(220, 170, 75);
+	private static final Color COLOR_HOVER = new Color(245, 195, 100); //IAG (herramienta: ChatGPT/Codex) Para la combinación de color mas clara
 
 	public JFramePrincipal() {
 
@@ -132,6 +137,31 @@ public final class JFramePrincipal extends JFrame {
 		btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
 		btn.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
 
+		// Ratón
+		btn.addMouseListener(new MouseAdapter() {
+			@Override
+			public void mouseEntered(MouseEvent e) {
+				if (btn.isEnabled()) {
+					btn.setBackground(COLOR_HOVER);
+				}
+			}
+
+			@Override
+			public void mouseExited(MouseEvent e) {
+				btn.setBackground(COLOR_DORADO);
+			}
+		});
+
+		// Teclado
+		btn.addKeyListener(new KeyAdapter() {
+			@Override
+			public void keyPressed(KeyEvent e) {
+				if (e.getKeyCode() == KeyEvent.VK_ENTER && btn.isEnabled()) {
+					e.consume();
+					btn.doClick();
+				}
+			}
+		});
 		return btn;
 	}
 
