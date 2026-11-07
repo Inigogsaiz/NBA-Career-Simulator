@@ -55,7 +55,7 @@ public final class JFrameCarrera extends JFrame {
 		tarjetas = new CardLayout();
 		panelCentral = new JPanel(tarjetas);
 
-		panelCentral.add(crearPanelSeccion("Resumen de carrera"), "resumen");
+		panelCentral.add(new JPanelResumenCarrera(), "resumen");
 		panelCentral.add(crearPanelSeccion("Atributos del jugador"), "atributos");
 		panelCentral.add(crearPanelSeccion("Historial de temporadas"), "historial");
 
