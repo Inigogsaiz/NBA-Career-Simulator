@@ -22,12 +22,12 @@ public final class JPanelResumenCarrera extends JPanel {
 	private JLabel lblDatosJugador;
 	private JLabel lblEquipo;
 	private JLabel lblOVR;
-	private JLabel lblPuntos = new JLabel("—");
-	private JLabel lblRebotes = new JLabel("—");
-	private JLabel lblAsistencias = new JLabel("—");
-	private JLabel lblRobos = new JLabel("—");
-	private JLabel lblTapones = new JLabel("—");
-	private JLabel lblMinutos = new JLabel("—");
+	private JLabel lblPuntos = new JLabel("-");
+	private JLabel lblRebotes = new JLabel("-");
+	private JLabel lblAsistencias = new JLabel("-");
+	private JLabel lblRobos = new JLabel("-");
+	private JLabel lblTapones = new JLabel("-");
+	private JLabel lblMinutos = new JLabel("-");
 
 	public JPanelResumenCarrera() {
 		setLayout(new BorderLayout(0, 20));
