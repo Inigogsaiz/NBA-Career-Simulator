@@ -69,6 +69,8 @@ public final class JFrameCarrera extends JFrame {
 		panelNavegacion.add(crearBotonNavegacion("ATRIBUTOS", "atributos"));
 		panelNavegacion.add(Box.createVerticalStrut(12));
 		panelNavegacion.add(crearBotonNavegacion("HISTORIAL", "historial"));
+		panelNavegacion.add(Box.createVerticalGlue());
+		panelNavegacion.add(crearBotonAvanzar());
 
 		panelPrincipal.add(panelNavegacion, BorderLayout.WEST);
 
@@ -90,5 +92,24 @@ public final class JFrameCarrera extends JFrame {
 		});
 
 		return btn;
+	}
+	
+	private JButton crearBotonAvanzar() {
+		JButton btnAvanzar = new JButton("AVANZAR CARRERA");
+
+		btnAvanzar.setFont(new Font("Arial", Font.BOLD, 14));
+		btnAvanzar.setBackground(COLOR_DORADO);
+		btnAvanzar.setForeground(COLOR_FONDO);
+		btnAvanzar.setPreferredSize(new Dimension(170, 45));
+		btnAvanzar.setMaximumSize(new Dimension(170, 45));
+		btnAvanzar.setAlignmentX(Component.LEFT_ALIGNMENT);
+		btnAvanzar.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+		btnAvanzar.addActionListener(e -> {
+			JDialogProgreso dialogo = new JDialogProgreso(this);
+			dialogo.setVisible(true);
+		});
+
+		return btnAvanzar;
 	}
 }

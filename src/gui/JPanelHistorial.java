@@ -48,6 +48,8 @@ public final class JPanelHistorial extends JPanel {
 		add(lblAviso, BorderLayout.SOUTH);
 	}
 
+	//IAG (herramienta: ChatGPT/Codex) Lo hemos usado como ayuda para la creacion de la tabla
+	
 	private JTable crearTablaHistorial() {
 
 		// Datos de ejemplo
