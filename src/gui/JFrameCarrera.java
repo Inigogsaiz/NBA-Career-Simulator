@@ -12,7 +12,6 @@ import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.SwingConstants;
 
 import java.awt.CardLayout;
 
@@ -22,7 +21,6 @@ public final class JFrameCarrera extends JFrame {
 
 	// Colores
 	private static final Color COLOR_FONDO = new Color(18, 30, 48);
-	private static final Color COLOR_PANEL = new Color(26, 42, 65);
 	private static final Color COLOR_DORADO = new Color(220, 170, 75);
 
 	private CardLayout tarjetas;
@@ -57,7 +55,7 @@ public final class JFrameCarrera extends JFrame {
 
 		panelCentral.add(new JPanelResumenCarrera(), "resumen");
 		panelCentral.add(new JPanelAtributos(), "atributos");
-		panelCentral.add(crearPanelSeccion("Historial de temporadas"), "historial");
+		panelCentral.add(new JPanelHistorial(), "historial");
 
 		panelPrincipal.add(panelCentral, BorderLayout.CENTER);
 
@@ -75,25 +73,6 @@ public final class JFrameCarrera extends JFrame {
 		panelPrincipal.add(panelNavegacion, BorderLayout.WEST);
 
 		return panelPrincipal;
-	}
-
-	private JPanel crearPanelSeccion(String titulo) {
-		JPanel panel = new JPanel(new BorderLayout(0, 20));
-		panel.setBackground(COLOR_PANEL);
-		panel.setBorder(BorderFactory.createEmptyBorder(25, 25, 25, 25));
-
-		JLabel lblTitulo = new JLabel(titulo);
-		lblTitulo.setFont(new Font("Arial", Font.BOLD, 22));
-		lblTitulo.setForeground(Color.WHITE);
-
-		JLabel lblMensaje = new JLabel("Todavía no hay una partida cargada.", SwingConstants.CENTER);
-		lblMensaje.setFont(new Font("Arial", Font.PLAIN, 16));
-		lblMensaje.setForeground(Color.LIGHT_GRAY);
-
-		panel.add(lblTitulo, BorderLayout.NORTH);
-		panel.add(lblMensaje, BorderLayout.CENTER);
-
-		return panel;
 	}
 
 	private JButton crearBotonNavegacion(String texto, String seccion) {

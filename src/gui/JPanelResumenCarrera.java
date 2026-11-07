@@ -39,7 +39,7 @@ public final class JPanelResumenCarrera extends JPanel {
 		// Estadísticas
 		add(crearPanelEstadisticas(), BorderLayout.CENTER);
 
-		JLabel lblPeriodo = new JLabel("Medias por partido · Sin temporadas completadas", SwingConstants.CENTER);
+		JLabel lblPeriodo = new JLabel("Medias por partido - Sin temporadas completadas", SwingConstants.CENTER);
 		lblPeriodo.setFont(new Font("Arial", Font.PLAIN, 13));
 		lblPeriodo.setForeground(Color.LIGHT_GRAY);
 
