@@ -5,13 +5,19 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-
 import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
+import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.GridBagLayout;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
 
 public final class JFramePrincipal extends JFrame {
 
@@ -53,15 +59,80 @@ public final class JFramePrincipal extends JFrame {
 		lblTitulo.setFont(new Font("Arial", Font.BOLD, 30));
 		lblTitulo.setForeground(COLOR_DORADO);
 
-		// Descripción
-		JLabel lblDescripcion = new JLabel("CREA TU HISTORIA EN LA NBA", SwingConstants.CENTER);
+		panelPrincipal.add(lblTitulo, BorderLayout.NORTH);
+
+		// Panel central
+		JPanel panelCentral = new JPanel(new GridBagLayout());
+		panelCentral.setOpaque(false);
+
+		JPanel panelContenido = new JPanel();
+		panelContenido.setLayout(new BoxLayout(panelContenido, BoxLayout.Y_AXIS));
+		panelContenido.setOpaque(false);
+
+		JLabel lblDescripcion = new JLabel("CREA TU HISTORIA EN LA NBA");
 		lblDescripcion.setFont(new Font("Arial", Font.BOLD, 22));
 		lblDescripcion.setForeground(Color.WHITE);
+		lblDescripcion.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-		panelPrincipal.add(lblTitulo, BorderLayout.NORTH);
-		panelPrincipal.add(lblDescripcion, BorderLayout.CENTER);
+		panelContenido.add(lblDescripcion);
+		panelContenido.add(Box.createVerticalStrut(35));
+
+		// Botones
+		JButton btnNuevaPartida = crearBoton("NUEVA PARTIDA");
+		JButton btnContinuar = crearBoton("CONTINUAR");
+		JButton btnUniversoNBA = crearBoton("UNIVERSO NBA");
+		JButton btnSalir = crearBoton("SALIR");
+
+		btnContinuar.setEnabled(false);
+		btnContinuar.setToolTipText("Todavía no hay una partida guardada.");
+
+		panelContenido.add(btnNuevaPartida);
+		panelContenido.add(Box.createVerticalStrut(15));
+		panelContenido.add(btnContinuar);
+		panelContenido.add(Box.createVerticalStrut(15));
+		panelContenido.add(btnUniversoNBA);
+		panelContenido.add(Box.createVerticalStrut(15));
+		panelContenido.add(btnSalir);
+
+		panelCentral.add(panelContenido);
+		panelPrincipal.add(panelCentral, BorderLayout.CENTER);
+
+		// Texto inferior
+		JLabel lblTemporada = new JLabel("Temporada inicial 2026/27", SwingConstants.CENTER);
+		lblTemporada.setFont(new Font("Arial", Font.PLAIN, 14));
+		lblTemporada.setForeground(Color.LIGHT_GRAY);
+
+		panelPrincipal.add(lblTemporada, BorderLayout.SOUTH);
+
+		// Acciones
+		btnNuevaPartida.addActionListener(e -> {
+			JOptionPane.showMessageDialog(this, "La creación del jugador todavía no está disponible.");
+		});
+
+		btnUniversoNBA.addActionListener(e -> {
+			JOptionPane.showMessageDialog(this, "El universo NBA todavía no está disponible.");
+		});
+
+		btnSalir.addActionListener(e -> {
+			confirmarSalida();
+		});
 
 		return panelPrincipal;
+	}
+	
+	private JButton crearBoton(String texto) {
+		JButton btn = new JButton(texto);
+
+		btn.setFont(new Font("Arial", Font.BOLD, 18));
+		btn.setBackground(COLOR_DORADO);
+		btn.setForeground(COLOR_FONDO);
+		btn.setPreferredSize(new Dimension(260, 50));
+		btn.setMaximumSize(new Dimension(260, 50));
+		btn.setAlignmentX(Component.CENTER_ALIGNMENT);
+		btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+		btn.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
+
+		return btn;
 	}
 
 	private void confirmarSalida() {
