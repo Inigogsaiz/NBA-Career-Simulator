@@ -23,11 +23,14 @@ public final class JDialogProgreso extends JDialog {
 
 	private static final Color COLOR_FONDO = new Color(18, 30, 48);
 	private static final Color COLOR_DORADO = new Color(220, 170, 75);
+	
+	private JFrame ventanaCarrera;
 
 	public JDialogProgreso(JFrame ventanaPadre) {
 		
 		// //IAG (herramienta: ChatGPT/Codex) Lo hemos usado para la elección del diálogo modal que impide usar la ventana de carrera hasta cerrar este diálogo.
 		super(ventanaPadre, "Progreso de temporada", true);
+		ventanaCarrera = ventanaPadre;
 
 		setSize(560, 350);
 		setResizable(false);
@@ -95,7 +98,7 @@ public final class JDialogProgreso extends JDialog {
 		lblAviso.setFont(new Font("Arial", Font.PLAIN, 12));
 		lblAviso.setForeground(Color.LIGHT_GRAY);
 
-		JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+		JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
 		panelBotones.setOpaque(false);
 
 		JButton btnVolver = new JButton("VOLVER");
@@ -108,7 +111,20 @@ public final class JDialogProgreso extends JDialog {
 			dispose();
 		});
 
+		JButton btnVerResultado = new JButton("VER RESULTADO");
+		btnVerResultado.setFont(new Font("Arial", Font.BOLD, 14));
+		btnVerResultado.setBackground(COLOR_DORADO);
+		btnVerResultado.setForeground(COLOR_FONDO);
+		btnVerResultado.setBorder(BorderFactory.createEmptyBorder(10, 18, 10, 18));
+
+		btnVerResultado.addActionListener(e -> {
+			JDialogResultadoTemporada resultado = new JDialogResultadoTemporada(ventanaCarrera);
+			dispose();
+			resultado.setVisible(true);
+		});
+		
 		panelBotones.add(btnVolver);
+		panelBotones.add(btnVerResultado);
 
 		panelInferior.add(lblAviso, BorderLayout.NORTH);
 		panelInferior.add(panelBotones, BorderLayout.SOUTH);
