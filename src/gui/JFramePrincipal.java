@@ -22,6 +22,8 @@ import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.Image;
+import javax.swing.ImageIcon;
 
 public final class JFramePrincipal extends JFrame {
 
@@ -63,6 +65,14 @@ public final class JFramePrincipal extends JFrame {
 		JLabel lblTitulo = new JLabel("NBA CAREER SIMULATOR", SwingConstants.CENTER);
 		lblTitulo.setFont(new Font("Arial", Font.BOLD, 30));
 		lblTitulo.setForeground(COLOR_DORADO);
+
+		// Logo
+		ImageIcon logo = cargarLogo();
+
+		if (logo != null) {
+			lblTitulo.setIcon(logo);
+			lblTitulo.setText("");
+		}
 
 		panelPrincipal.add(lblTitulo, BorderLayout.NORTH);
 
@@ -163,6 +173,21 @@ public final class JFramePrincipal extends JFrame {
 			}
 		});
 		return btn;
+	}
+	
+	// Logo generado con IA mediante ChatGPT.
+	// Archivo: resources/images/logo.png
+	
+	private ImageIcon cargarLogo() {
+		ImageIcon iconoOriginal = new ImageIcon("resources/images/logo.png"); //La imagen del logo esta creada con AI
+
+		if (iconoOriginal.getIconWidth() <= 0) {
+			return null;
+		}
+
+		Image imagenLogo = iconoOriginal.getImage().getScaledInstance(160, -1, Image.SCALE_SMOOTH);
+
+		return new ImageIcon(imagenLogo);
 	}
 
 	private void confirmarSalida() {
