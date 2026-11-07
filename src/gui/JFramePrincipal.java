@@ -57,7 +57,8 @@ public final class JFramePrincipal extends JFrame {
 	private JPanel crearPanelPrincipal() {
 
 		// Panel principal
-		JPanel panelPrincipal = new JPanel(new BorderLayout(0, 30));
+		JPanel panelPrincipal = new JPanelFondo("resources/images/fondo-menu.png");
+		panelPrincipal.setLayout(new BorderLayout(0, 30));
 		panelPrincipal.setBackground(COLOR_FONDO);
 		panelPrincipal.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
 
