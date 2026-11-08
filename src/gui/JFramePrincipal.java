@@ -156,7 +156,8 @@ public final class JFramePrincipal extends JFrame {
 		});
 
 		btnUniversoNBA.addActionListener(e -> {
-			JOptionPane.showMessageDialog(this, "El universo NBA todavía no está disponible.");
+			JFrameUniversoNBA universo = new JFrameUniversoNBA();
+		    universo.setVisible(true);
 		});
 
 		btnSalir.addActionListener(e -> {
