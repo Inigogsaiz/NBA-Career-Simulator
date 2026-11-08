@@ -113,12 +113,28 @@ public final class JFramePrincipal extends JFrame {
 		panelCentral.add(panelContenido);
 		panelPrincipal.add(panelCentral, BorderLayout.CENTER);
 
-		// Texto inferior
+		// Parte inferior
+		JPanel panelInferior = new JPanel(new BorderLayout(15, 0));
+		panelInferior.setOpaque(false);
+
 		JLabel lblTemporada = new JLabel("Temporada inicial 2026/27", SwingConstants.CENTER);
 		lblTemporada.setFont(new Font("Arial", Font.PLAIN, 14));
 		lblTemporada.setForeground(Color.LIGHT_GRAY);
 
-		panelPrincipal.add(lblTemporada, BorderLayout.SOUTH);
+		JButton btnConfiguracion = crearBoton("CONFIGURACIÓN");
+		btnConfiguracion.setFont(new Font("Arial", Font.BOLD, 12));
+		btnConfiguracion.setPreferredSize(new Dimension(150, 32));
+		btnConfiguracion.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+
+		btnConfiguracion.addActionListener(e -> {
+			JDialogConfiguracion dialogo = new JDialogConfiguracion(this);
+			dialogo.setVisible(true);
+		});
+
+		panelInferior.add(lblTemporada, BorderLayout.CENTER);
+		panelInferior.add(btnConfiguracion, BorderLayout.EAST);
+
+		panelPrincipal.add(panelInferior, BorderLayout.SOUTH);
 
 		// Acciones
 		btnNuevaPartida.addActionListener(e -> {
