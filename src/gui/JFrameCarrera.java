@@ -8,6 +8,7 @@ import java.awt.Font;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -28,6 +29,12 @@ public final class JFrameCarrera extends JFrame {
 
 	public JFrameCarrera() {
 		setTitle("NBA Career Simulator - Carrera");
+		// Icono de la ventana
+		ImageIcon iconoVentana = new ImageIcon("resources/images/logo.png");
+
+		if (iconoVentana.getIconWidth() > 0) {
+			setIconImage(iconoVentana.getImage());
+		}
 		setSize(1000, 650);
 		setMinimumSize(new Dimension(850, 550));
 		setLocationRelativeTo(null);
@@ -87,7 +94,8 @@ public final class JFrameCarrera extends JFrame {
 		btn.setPreferredSize(new Dimension(170, 45));
 		btn.setMaximumSize(new Dimension(170, 45));
 		btn.setAlignmentX(Component.LEFT_ALIGNMENT);
-
+		btn.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+		
 		btn.addActionListener(e -> {
 			tarjetas.show(panelCentral, seccion);
 		});

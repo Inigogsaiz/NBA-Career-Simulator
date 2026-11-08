@@ -3,6 +3,7 @@ package gui;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Font;
+import java.awt.GridBagConstraints;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import javax.swing.BorderFactory;
@@ -38,6 +39,12 @@ public final class JFramePrincipal extends JFrame {
 
 		// Ventana
 		setTitle("NBA Career Simulator");
+		// Icono de la ventana
+		ImageIcon iconoVentana = new ImageIcon("resources/images/logo.png");
+
+		if (iconoVentana.getIconWidth() > 0) {
+			setIconImage(iconoVentana.getImage());
+		}
 		setSize(1000, 650);
 		setLocationRelativeTo(null);
 		setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
@@ -110,7 +117,14 @@ public final class JFramePrincipal extends JFrame {
 		panelContenido.add(Box.createVerticalStrut(15));
 		panelContenido.add(btnSalir);
 
-		panelCentral.add(panelContenido);
+		//IAG (herramienta: ChatGPT)
+		// Utilizamos IA porque no conseguíamos centrar el lema y ponerlo completo.
+		// Recomendándonos usar GridBagConstraints para ajustarlo al espacio que habia disponible.
+		GridBagConstraints ajustes = new GridBagConstraints();
+		ajustes.fill = GridBagConstraints.HORIZONTAL;
+		ajustes.weightx = 1.0;
+
+		panelCentral.add(panelContenido, ajustes);
 		panelPrincipal.add(panelCentral, BorderLayout.CENTER);
 
 		// Parte inferior
