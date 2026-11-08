@@ -35,13 +35,19 @@ public class JPanelResultadoDraft extends JPanel {
 
         JButton btnContinuar = new JButton("Comenzar carrera");
 
-        btnContinuar.addActionListener(e -> {
-            JOptionPane.showMessageDialog(
-                this,
-                "La conexión con JFrameCarrera "
-                + "se realizará en la siguiente fase."
-            );
-        });
+		btnContinuar.addActionListener(e -> {
+			JFrame ventanaCreacion = (JFrame) SwingUtilities.getWindowAncestor(this);
+
+			JDialogCarga dialogoCarga = new JDialogCarga(ventanaCreacion);
+			dialogoCarga.setVisible(true);
+
+			JFrameCarrera ventanaCarrera = new JFrameCarrera(nombreJugador);
+			ventanaCarrera.setVisible(true);
+
+			if (ventanaCreacion != null) {
+				ventanaCreacion.dispose();
+			}
+		});
 
         add(btnContinuar, BorderLayout.SOUTH);
     }

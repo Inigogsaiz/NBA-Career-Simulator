@@ -26,6 +26,7 @@ public final class JFrameCarrera extends JFrame {
 
 	private CardLayout tarjetas;
 	private JPanel panelCentral;
+	private JPanelResumenCarrera panelResumen;
 
 	public JFrameCarrera() {
 		setTitle("NBA Career Simulator - Carrera");
@@ -41,6 +42,11 @@ public final class JFrameCarrera extends JFrame {
 		setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
 		setContentPane(crearPanelPrincipal());
+	}
+	
+	public JFrameCarrera(String nombreJugador) {
+		this();
+		panelResumen.mostrarNombreJugador(nombreJugador);
 	}
 
 	private JPanel crearPanelPrincipal() {
@@ -60,7 +66,8 @@ public final class JFrameCarrera extends JFrame {
 		tarjetas = new CardLayout();
 		panelCentral = new JPanel(tarjetas);
 
-		panelCentral.add(new JPanelResumenCarrera(), "resumen");
+		panelResumen = new JPanelResumenCarrera();
+		panelCentral.add(panelResumen, "resumen");
 		panelCentral.add(new JPanelAtributos(), "atributos");
 		panelCentral.add(new JPanelHistorial(), "historial");
 

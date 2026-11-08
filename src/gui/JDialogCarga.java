@@ -89,7 +89,7 @@ public final class JDialogCarga extends JDialog {
 		JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
 		panelBotones.setOpaque(false);
 
-		JButton btnCerrar = new JButton("CERRAR VISTA PREVIA");
+		JButton btnCerrar = new JButton("CONTINUAR");
 		btnCerrar.setFont(new Font("Arial", Font.BOLD, 14));
 		btnCerrar.setBackground(COLOR_DORADO);
 		btnCerrar.setForeground(COLOR_FONDO);
