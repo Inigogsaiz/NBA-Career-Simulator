@@ -48,7 +48,13 @@ public class JDialogRetirada extends JDialog {
         btnConfirmar.addActionListener(e -> {
             JOptionPane.showMessageDialog(this, "Gracias por jugar a NBA Career Simulator.");
             dispose();
-            //Añadir codigo para volver al JFramePrincipal aqui
+            
+            if (parent != null) {
+                parent.dispose(); 
+            }
+            
+            JFramePrincipal menuPrincipal = new JFramePrincipal();
+            menuPrincipal.setVisible(true);
         });
 
         JPanel panelSur = new JPanel();
