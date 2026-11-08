@@ -1,12 +1,172 @@
+
 package gui;
 
-import javax.swing.JFrame;
+import java.awt.*;
+import javax.swing.*;
 
 public class JFrameCrearJugador extends JFrame {
 
+    private static final long serialVersionUID = 1L;
 
-	private static final long serialVersionUID = 1L;
+    private JTextField txtNombre;
+    private JComboBox<String> cbNacionalidad;
+    private JComboBox<String> cbPosicion;
+    private JSpinner spDorsal;
+    private JComboBox<String> cbEstilo;
+    private JRadioButton rbEEUU;
+    private JRadioButton rbEuropa;
+    private JPanel panelPrincipal;
+
+    public JFrameCrearJugador() {
+
+        setTitle("NBA Career Simulator - Crear jugador");
+        setSize(800, 600);
+        setLocationRelativeTo(null);
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+
+        panelPrincipal = new JPanel(new BorderLayout(15, 15));
+        panelPrincipal.setBorder(
+            BorderFactory.createEmptyBorder(25, 30, 25, 30)
+        );
+        setContentPane(panelPrincipal);
+
+        // TITULO
+        JLabel lblTitulo = new JLabel("CREAR JUGADOR");
+        lblTitulo.setFont(new Font("Arial", Font.BOLD, 26));
+        panelPrincipal.add(lblTitulo, BorderLayout.NORTH);
+
+        // FORMULARIO
+        JPanel panelFormulario = new JPanel(new GridLayout(0, 2, 15, 15));
+
+        txtNombre = new JTextField();
+
+        cbNacionalidad = new JComboBox<>(new String[] {
+            "España", "Estados Unidos", "Francia",
+            "Alemania", "Canadá", "Serbia", "Otra"
+        });
+
+        cbPosicion = new JComboBox<>(new String[] {
+            "Base (PG)", "Escolta (SG)", "Alero (SF)",
+            "Ala-pívot (PF)", "Pívot (C)"
+        });
+
+        spDorsal = new JSpinner(
+            new SpinnerNumberModel(7, 0, 99, 1)
+        );
+
+        cbEstilo = new JComboBox<>(new String[] {
+            "Anotador", "Organizador", "Defensor", "Equilibrado"
+        });
+
+        panelFormulario.add(new JLabel("Nombre del jugador:"));
+        panelFormulario.add(txtNombre);
+
+        panelFormulario.add(new JLabel("Nacionalidad:"));
+        panelFormulario.add(cbNacionalidad);
+
+        panelFormulario.add(new JLabel("Posición:"));
+        panelFormulario.add(cbPosicion);
+
+        panelFormulario.add(new JLabel("Dorsal:"));
+        panelFormulario.add(spDorsal);
+
+        panelFormulario.add(new JLabel("Estilo de juego:"));
+        panelFormulario.add(cbEstilo);
+
+        // CAMINO DE FORMACION
+        rbEEUU = new JRadioButton("Estados Unidos", true);
+        rbEuropa = new JRadioButton("Europa");
+
+        ButtonGroup grupo = new ButtonGroup();
+        grupo.add(rbEEUU);
+        grupo.add(rbEuropa);
+
+        JPanel panelCamino = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        panelCamino.add(rbEEUU);
+        panelCamino.add(rbEuropa);
+
+        panelFormulario.add(new JLabel("Camino de formación:"));
+        panelFormulario.add(panelCamino);
+
+        panelPrincipal.add(panelFormulario, BorderLayout.CENTER);
+
+        // BOTONES
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+
+        JButton btnVolver = new JButton("Volver");
+        JButton btnCrear = new JButton("Crear jugador");
+
+        btnVolver.addActionListener(e -> dispose());
+
+        btnCrear.addActionListener(e -> crearJugador());
+
+        panelBotones.add(btnVolver);
+        panelBotones.add(btnCrear);
+
+        panelPrincipal.add(panelBotones, BorderLayout.SOUTH);
+    }
+
+    private void crearJugador() {
+
+        String nombre = txtNombre.getText().trim();
+
+        if (nombre.isEmpty()) {
+            JOptionPane.showMessageDialog(
+                this,
+                "Debes introducir un nombre.",
+                "Error",
+                JOptionPane.WARNING_MESSAGE
+            );
+            return;
+        }
+
+        String nacionalidad =
+            (String) cbNacionalidad.getSelectedItem();
+
+        String posicion =
+            (String) cbPosicion.getSelectedItem();
+
+        int dorsal = (Integer) spDorsal.getValue();
+
+        String estilo =
+            (String) cbEstilo.getSelectedItem();
+
+        String camino = rbEEUU.isSelected()
+            ? "Estados Unidos" : "Europa";
 
 
+		JPanelFormacion panelFormacion = new JPanelFormacion(
+		    nombre,
+		    camino,
+		    () -> {
+		        JDialogDraft dialogo = new JDialogDraft(
+		            this,
+		            nombre,
+		            () -> {
+		                panelPrincipal.removeAll();
+		
+		                JPanelResultadoDraft resultado =
+		                    new JPanelResultadoDraft(nombre);
+		
+		                panelPrincipal.add(
+		                    resultado,
+		                    BorderLayout.CENTER
+		                );
+		
+		                panelPrincipal.revalidate();
+		                panelPrincipal.repaint();
+		            }
+		        );
+		
+		        dialogo.setVisible(true);
+		    }
+		);
 
+
+        	panelPrincipal.removeAll();
+        	panelPrincipal.add(panelFormacion, BorderLayout.CENTER);
+        	panelPrincipal.revalidate();
+        	panelPrincipal.repaint();
+    }
+   
 }
