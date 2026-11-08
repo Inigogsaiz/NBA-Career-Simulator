@@ -152,7 +152,8 @@ public final class JFramePrincipal extends JFrame {
 
 		// Acciones
 		btnNuevaPartida.addActionListener(e -> {
-			JOptionPane.showMessageDialog(this, "La creación del jugador todavía no está disponible.");
+		    JFrameCrearJugador ventana = new JFrameCrearJugador();
+		    ventana.setVisible(true);
 		});
 
 		btnUniversoNBA.addActionListener(e -> {

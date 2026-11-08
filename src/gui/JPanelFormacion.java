@@ -1,0 +1,116 @@
+
+package gui;
+
+import java.awt.*;
+import javax.swing.*;
+
+public class JPanelFormacion extends JPanel {
+
+    private static final long serialVersionUID = 1L;
+
+    private int edad = 16;
+    private String nombreJugador;
+    private String camino;
+    private Runnable alTerminar;
+
+    private JLabel lblEdad;
+    private JProgressBar barraProgreso;
+    private JComboBox<String> cbEntrenamiento;
+    private JTextArea txtHistorial;
+    private JButton btnAvanzar;
+
+    public JPanelFormacion(String nombreJugador,
+                           String camino,
+                           Runnable alTerminar) {
+
+        this.nombreJugador = nombreJugador;
+        this.camino = camino;
+        this.alTerminar = alTerminar;
+
+        setLayout(new BorderLayout(15, 15));
+        setBorder(
+            BorderFactory.createEmptyBorder(25, 30, 25, 30)
+        );
+
+        // TITULO
+        JLabel lblTitulo = new JLabel("FORMACIÓN DEL JUGADOR");
+        lblTitulo.setFont(new Font("Arial", Font.BOLD, 25));
+        add(lblTitulo, BorderLayout.NORTH);
+
+        // PANEL CENTRAL
+        JPanel panelCentral = new JPanel(new BorderLayout(15, 15));
+
+        JPanel panelDatos = new JPanel(new GridLayout(0, 1, 10, 10));
+
+        panelDatos.add(new JLabel("Jugador: " + nombreJugador));
+        panelDatos.add(new JLabel("Camino elegido: " + camino));
+
+        lblEdad = new JLabel("Edad actual: 16 años");
+        panelDatos.add(lblEdad);
+
+        barraProgreso = new JProgressBar(0, 4);
+        barraProgreso.setStringPainted(true);
+        panelDatos.add(barraProgreso);
+
+        panelDatos.add(new JLabel("Selecciona tu entrenamiento:"));
+
+        cbEntrenamiento = new JComboBox<>(new String[] {
+            "Mejorar tiro",
+            "Mejorar físico",
+            "Mejorar defensa",
+            "Mejorar visión de juego"
+        });
+
+        panelDatos.add(cbEntrenamiento);
+
+        panelCentral.add(panelDatos, BorderLayout.NORTH);
+
+        // HISTORIAL
+        txtHistorial = new JTextArea();
+        txtHistorial.setEditable(false);
+        txtHistorial.setFont(new Font("Arial", Font.PLAIN, 15));
+
+        JScrollPane scroll = new JScrollPane(txtHistorial);
+        scroll.setBorder(
+            BorderFactory.createTitledBorder("Historial de formación")
+        );
+
+        panelCentral.add(scroll, BorderLayout.CENTER);
+        add(panelCentral, BorderLayout.CENTER);
+
+        // BOTON
+        btnAvanzar = new JButton("Completar año de formación");
+
+        btnAvanzar.addActionListener(e -> avanzarAnio());
+
+        JPanel panelBotones =
+            new JPanel(new FlowLayout(FlowLayout.RIGHT));
+
+        panelBotones.add(btnAvanzar);
+        add(panelBotones, BorderLayout.SOUTH);
+    }
+
+    private void avanzarAnio() {
+
+        String entrenamiento =
+            (String) cbEntrenamiento.getSelectedItem();
+
+        txtHistorial.append(
+            "Edad " + edad + ": " + entrenamiento
+            + " (" + camino + ")\n"
+        );
+
+        barraProgreso.setValue(edad - 15);
+
+        if (edad == 19) {
+            btnAvanzar.setText("Ir al Draft");
+            btnAvanzar.removeActionListener(
+                btnAvanzar.getActionListeners()[0]
+            );
+            btnAvanzar.addActionListener(e -> alTerminar.run());
+        } else {
+            edad++;
+            lblEdad.setText("Edad actual: " + edad + " años");
+        }
+    }
+}
