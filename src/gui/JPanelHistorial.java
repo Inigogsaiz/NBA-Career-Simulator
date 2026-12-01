@@ -4,6 +4,8 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Font;
+import java.awt.GridLayout;
+
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -23,6 +25,7 @@ public final class JPanelHistorial extends JPanel {
 	private static final Color COLOR_TARJETA = new Color(26, 42, 65);
 	private static final Color COLOR_ALTERNO = new Color(22, 36, 55);
 	private static final Color COLOR_DORADO = new Color(220, 170, 75);
+	private JLabel lblDetalle = new JLabel("Elige una temporada para ver sus datos.", SwingConstants.CENTER);
 
 	public JPanelHistorial() {
 		setLayout(new BorderLayout(0, 20));
@@ -45,7 +48,15 @@ public final class JPanelHistorial extends JPanel {
 		lblAviso.setFont(new Font("Arial", Font.PLAIN, 13));
 		lblAviso.setForeground(Color.LIGHT_GRAY);
 
-		add(lblAviso, BorderLayout.SOUTH);
+		lblDetalle.setFont(new Font("Arial", Font.PLAIN, 13));
+		lblDetalle.setForeground(Color.WHITE);
+
+		JPanel panelInferior = new JPanel(new GridLayout(2, 1, 0, 8));
+		panelInferior.setOpaque(false);
+		panelInferior.add(lblDetalle);
+		panelInferior.add(lblAviso);
+
+		add(panelInferior, BorderLayout.SOUTH);
 	}
 
 	//IAG (herramienta: ChatGPT/Codex) Lo hemos usado como ayuda para la creacion de la tabla
@@ -64,7 +75,14 @@ public final class JPanelHistorial extends JPanel {
 		DefaultTableModel modelo = new DefaultTableModel(datos, columnas) {
 
 			private static final long serialVersionUID = 1L;
-
+			
+			@Override
+			public Class<?> getColumnClass(int columna) {
+				if (columna < 2) return String.class;
+				if (columna == 2 || columna == 9 || columna == 10) return Integer.class;
+				return Double.class;
+			}
+			
 			@Override
 			public boolean isCellEditable(int fila, int columna) {
 				return false;
@@ -84,6 +102,7 @@ public final class JPanelHistorial extends JPanel {
 		tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		tabla.setFillsViewportHeight(true);
 		tabla.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+		tabla.setAutoCreateRowSorter(true);
 
 		// Cabecera
 		tabla.getTableHeader().setFont(new Font("Arial", Font.BOLD, 12));
@@ -136,6 +155,23 @@ public final class JPanelHistorial extends JPanel {
 		tabla.getColumnModel().getColumn(0).setPreferredWidth(100);
 		tabla.getColumnModel().getColumn(1).setPreferredWidth(140);
 
+		tabla.getSelectionModel().addListSelectionListener(e -> {
+			if (e.getValueIsAdjusting()) return;
+
+			int fila = tabla.getSelectedRow();
+
+			if (fila < 0) {
+				lblDetalle.setText("Elige una temporada para ver sus datos.");
+				return;
+			}
+
+			int filaModelo = tabla.convertRowIndexToModel(fila);
+
+			lblDetalle.setText(modelo.getValueAt(filaModelo, 0) +
+					" | " + modelo.getValueAt(filaModelo, 1)
+					+ " | " + modelo.getValueAt(filaModelo, 2) + " partidos | OVR " + modelo.getValueAt(filaModelo, 9));
+		});
+		
 		return tabla;
 	}
 }
