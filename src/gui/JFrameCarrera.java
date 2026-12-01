@@ -84,9 +84,14 @@ public final class JFrameCarrera extends JFrame {
 		panelNavegacion.add(Box.createVerticalStrut(12));
 		panelNavegacion.add(crearBotonNavegacion("HISTORIAL", "historial"));
 		panelNavegacion.add(Box.createVerticalStrut(12));
+		panelNavegacion.add(crearBotonUniverso());
+		panelNavegacion.add(Box.createVerticalStrut(12));
 		panelNavegacion.add(crearBotonConfiguracion());
 		panelNavegacion.add(Box.createVerticalGlue());
 		panelNavegacion.add(crearBotonAvanzar());
+		panelNavegacion.add(Box.createVerticalStrut(12));
+		panelNavegacion.add(crearBotonMenu());
+		
 		panelPrincipal.add(panelNavegacion, BorderLayout.WEST);
 
 		return panelPrincipal;
@@ -146,5 +151,40 @@ public final class JFrameCarrera extends JFrame {
 		});
 
 		return btnConfiguracion;
+	}
+	
+	private JButton crearBotonAccion(String texto) {
+		JButton btn = new JButton(texto);
+
+		btn.setFont(new Font("Arial", Font.BOLD, 14));
+		btn.setBackground(COLOR_DORADO);
+		btn.setForeground(COLOR_FONDO);
+		btn.setPreferredSize(new Dimension(170, 45));
+		btn.setMaximumSize(new Dimension(170, 45));
+		btn.setAlignmentX(Component.LEFT_ALIGNMENT);
+		btn.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+		return btn;
+	}
+
+	private JButton crearBotonUniverso() {
+		JButton btnUniverso = crearBotonAccion("UNIVERSO NBA");
+
+		btnUniverso.addActionListener(e -> {
+			Navegacion.abrirUniversoNBA();
+		});
+
+		return btnUniverso;
+	}
+
+	private JButton crearBotonMenu() {
+		JButton btnMenu = crearBotonAccion("VOLVER AL MENÚ");
+
+		btnMenu.addActionListener(e -> {
+			Navegacion.mostrarMenuPrincipal();
+			dispose();
+		});
+
+		return btnMenu;
 	}
 }

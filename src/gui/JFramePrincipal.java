@@ -157,8 +157,7 @@ public final class JFramePrincipal extends JFrame {
 		});
 
 		btnUniversoNBA.addActionListener(e -> {
-			JFrameUniversoNBA universo = new JFrameUniversoNBA();
-		    universo.setVisible(true);
+			Navegacion.abrirUniversoNBA();
 		});
 
 		btnSalir.addActionListener(e -> {
@@ -227,7 +226,7 @@ public final class JFramePrincipal extends JFrame {
 		int opcion = JOptionPane.showConfirmDialog(this, "¿Seguro que quieres salir del juego?", "Salir", JOptionPane.YES_NO_OPTION);
 
 		if (opcion == JOptionPane.YES_OPTION) {
-			dispose();
+			Navegacion.cerrarAplicacion();
 		}
 	}
 }
