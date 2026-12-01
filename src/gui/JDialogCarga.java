@@ -7,7 +7,13 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Image;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
 
+import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -16,9 +22,11 @@ import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 
 public final class JDialogCarga extends JDialog {
 
@@ -26,6 +34,16 @@ public final class JDialogCarga extends JDialog {
 
 	private static final Color COLOR_FONDO = new Color(18, 30, 48);
 	private static final Color COLOR_DORADO = new Color(220, 170, 75);
+	
+	private JPanelFondo panelPrincipal;
+	private JLabel lblLogo;
+	private JLabel lblEstado;
+	private JProgressBar barraCarga;
+	private JButton btnContinuar;
+
+	private transient Thread hiloCarga;
+	private volatile boolean cancelada;
+	private boolean cargaAceptada;
 
 	public JDialogCarga(JFrame ventanaPadre) {
 		super(ventanaPadre, "NBA Career Simulator - Carga", true);
@@ -35,15 +53,36 @@ public final class JDialogCarga extends JDialog {
 		setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
 		setContentPane(crearPanelPrincipal());
 		setLocationRelativeTo(ventanaPadre);
+		
+		//IAG (herramienta: ChatGPT)
+		// Hemos pedido ayuda para preparar la pantalla de carga y gestionar su apertura y cierre con el WindowAdapter.
+		addWindowListener(new WindowAdapter() {
+			
+			@Override
+			public void windowOpened(WindowEvent e) {
+				iniciarCarga();
+			}
+			
+			@Override
+			public void windowClosed(WindowEvent e) {
+				cancelada = true;
+				if (hiloCarga != null) hiloCarga.interrupt();
+			}
+
+		});
+			
+		
+
 	}
 
 	private JPanel crearPanelPrincipal() {
-		JPanel panelPrincipal = new JPanelFondo("resources/images/fondo-menu.png");
+		panelPrincipal = new JPanelFondo();
 		panelPrincipal.setLayout(new BorderLayout(0, 20));
 		panelPrincipal.setBackground(COLOR_FONDO);
 		panelPrincipal.setBorder(BorderFactory.createEmptyBorder(25, 25, 25, 25));
 
-		panelPrincipal.add(crearLogo(), BorderLayout.NORTH);
+		lblLogo = crearLogo();
+		panelPrincipal.add(lblLogo, BorderLayout.NORTH);
 
 		// Contenido
 		JPanel panelContenido = new JPanel();
@@ -55,14 +94,14 @@ public final class JDialogCarga extends JDialog {
 		lblTitulo.setForeground(Color.WHITE);
 		lblTitulo.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-		JLabel lblEstado = new JLabel("Cargando recursos del juego...");
+		lblEstado = new JLabel("Cargando recursos del juego...");
 		lblEstado.setFont(new Font("Arial", Font.PLAIN, 14));
 		lblEstado.setForeground(Color.LIGHT_GRAY);
 		lblEstado.setAlignmentX(Component.CENTER_ALIGNMENT);
 
 		// Barra de carga
-		JProgressBar barraCarga = new JProgressBar();
-		barraCarga.setIndeterminate(true);
+		barraCarga = new JProgressBar(0, 100);
+		barraCarga.setStringPainted(true);
 		barraCarga.setForeground(COLOR_DORADO);
 		barraCarga.setBackground(COLOR_FONDO);
 		barraCarga.setBorderPainted(false);
@@ -70,36 +109,35 @@ public final class JDialogCarga extends JDialog {
 		barraCarga.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
 		barraCarga.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-		JLabel lblAviso = new JLabel("Vista previa visual - Sin carga real");
-		lblAviso.setFont(new Font("Arial", Font.PLAIN, 12));
-		lblAviso.setForeground(Color.LIGHT_GRAY);
-		lblAviso.setAlignmentX(Component.CENTER_ALIGNMENT);
-
 		panelContenido.add(lblTitulo);
 		panelContenido.add(Box.createVerticalStrut(8));
 		panelContenido.add(lblEstado);
 		panelContenido.add(Box.createVerticalStrut(18));
 		panelContenido.add(barraCarga);
-		panelContenido.add(Box.createVerticalStrut(12));
-		panelContenido.add(lblAviso);
-
+		
 		panelPrincipal.add(panelContenido, BorderLayout.CENTER);
-
+		
 		// Botón
 		JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
 		panelBotones.setOpaque(false);
 
-		JButton btnCerrar = new JButton("CERRAR VISTA PREVIA");
-		btnCerrar.setFont(new Font("Arial", Font.BOLD, 14));
-		btnCerrar.setBackground(COLOR_DORADO);
-		btnCerrar.setForeground(COLOR_FONDO);
-		btnCerrar.setBorder(BorderFactory.createEmptyBorder(10, 18, 10, 18));
+		JButton btnCancelar = new JButton("CANCELAR");
+		btnCancelar.addActionListener(e -> dispose());
 
-		btnCerrar.addActionListener(e -> {
+		btnContinuar = new JButton("CONTINUAR");
+		btnContinuar.setFont(new Font("Arial", Font.BOLD, 14));
+		btnContinuar.setBackground(COLOR_DORADO);
+		btnContinuar.setForeground(COLOR_FONDO);
+		btnContinuar.setBorder(BorderFactory.createEmptyBorder(10, 18, 10, 18));
+		btnContinuar.setEnabled(false);
+
+		btnContinuar.addActionListener(e -> {
+			cargaAceptada = true;
 			dispose();
 		});
 
-		panelBotones.add(btnCerrar);
+		panelBotones.add(btnCancelar);
+		panelBotones.add(btnContinuar);
 		panelPrincipal.add(panelBotones, BorderLayout.SOUTH);
 
 		return panelPrincipal;
@@ -110,14 +148,89 @@ public final class JDialogCarga extends JDialog {
 		lblLogo.setFont(new Font("Arial", Font.BOLD, 22));
 		lblLogo.setForeground(COLOR_DORADO);
 
-		ImageIcon iconoOriginal = new ImageIcon("resources/images/logo.png");
-
-		if (iconoOriginal.getIconWidth() > 0) {
-			Image imagenLogo = iconoOriginal.getImage().getScaledInstance(100, -1, Image.SCALE_SMOOTH);
-			lblLogo.setIcon(new ImageIcon(imagenLogo));
-			lblLogo.setText("");
-		}
 
 		return lblLogo;
+	}
+	
+	private void iniciarCarga() {
+		if (hiloCarga != null) {
+			return;
+		}
+
+		hiloCarga = new Thread(() -> {
+			try {
+				if (cancelada) {
+					return;
+				}
+
+				BufferedImage fondo = cargarImagen("resources/images/fondo-menu.png");
+
+				if (cancelada) {
+					return;
+				}
+
+				SwingUtilities.invokeLater(() -> {
+					if (cancelada || !isDisplayable()) {
+						return;
+					}
+
+					panelPrincipal.setImagenFondo(fondo);
+					barraCarga.setValue(50);
+					lblEstado.setText("Fondo preparado. Cargando el logo...");
+				});
+
+				BufferedImage logo = cargarImagen("resources/images/logo.png");
+
+				if (cancelada) {
+					return;
+				}
+
+				ImageIcon iconoLogo = new ImageIcon(logo.getScaledInstance(100, -1, Image.SCALE_SMOOTH));
+
+				SwingUtilities.invokeLater(() -> {
+					if (cancelada || !isDisplayable()) {
+						return;
+					}
+
+					lblLogo.setIcon(iconoLogo);
+					lblLogo.setText("");
+					barraCarga.setValue(100);
+					lblEstado.setText("Recursos preparados. Puedes continuar.");
+					btnContinuar.setEnabled(true);
+				});
+
+			} catch (IOException e) {
+				SwingUtilities.invokeLater(() -> {
+					if (cancelada || !isDisplayable()) {
+						return;
+					}
+
+					lblEstado.setText("No se ha podido completar la carga.");
+					JOptionPane.showMessageDialog(this, e.getMessage(), "Error de carga", JOptionPane.ERROR_MESSAGE);
+				});
+			}
+		}, "Carga-recursos");
+
+		hiloCarga.start();
+	}
+
+	private BufferedImage cargarImagen(String ruta) throws IOException {
+		File archivo = new File(ruta);
+
+		if (!archivo.isFile()) {
+			throw new IOException("No se encuentra la imagen: " + ruta);
+		}
+
+		BufferedImage imagen = ImageIO.read(archivo);
+
+		if (imagen == null) {
+			throw new IOException("El archivo no contiene una imagen válida: " + ruta);
+		}
+
+		return imagen;
+	}
+
+	public boolean isCargaAceptada() {
+		return cargaAceptada;
 	}
 }
