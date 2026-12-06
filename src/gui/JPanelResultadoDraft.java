@@ -41,6 +41,10 @@ public class JPanelResultadoDraft extends JPanel {
 			JDialogCarga dialogoCarga = new JDialogCarga(ventanaCreacion);
 			dialogoCarga.setVisible(true);
 
+			if (!dialogoCarga.isCargaAceptada()) {
+				return;
+			}
+			
 			JFrameCarrera ventanaCarrera = new JFrameCarrera(nombreJugador);
 			ventanaCarrera.setVisible(true);
 

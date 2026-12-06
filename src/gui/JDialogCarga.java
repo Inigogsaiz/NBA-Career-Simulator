@@ -152,58 +152,110 @@ public final class JDialogCarga extends JDialog {
 		return lblLogo;
 	}
 	
+//	private void iniciarCarga() {
+//		if (hiloCarga != null) {
+//			return;
+//		}
+//
+//		hiloCarga = new Thread(() -> {
+//			try {
+//				if (cancelada) {
+//					return;
+//				}
+//
+//				BufferedImage fondo = cargarImagen("resources/images/fondo-menu.png");
+//
+//				if (cancelada) {
+//					return;
+//				}
+//
+//				SwingUtilities.invokeLater(() -> {
+//					if (cancelada || !isDisplayable()) {
+//						return;
+//					}
+//
+//					panelPrincipal.setImagenFondo(fondo);
+//					barraCarga.setValue(50);
+//					lblEstado.setText("Fondo preparado. Cargando el logo...");
+//				});
+//
+//				BufferedImage logo = cargarImagen("resources/images/logo.png");
+//
+//				if (cancelada) {
+//					return;
+//				}
+//
+//				ImageIcon iconoLogo = new ImageIcon(logo.getScaledInstance(100, -1, Image.SCALE_SMOOTH));
+//
+//				SwingUtilities.invokeLater(() -> {
+//					if (cancelada || !isDisplayable()) {
+//						return;
+//					}
+//
+//					lblLogo.setIcon(iconoLogo);
+//					lblLogo.setText("");
+//					barraCarga.setValue(100);
+//					lblEstado.setText("Recursos preparados. Puedes continuar.");
+//					btnContinuar.setEnabled(true);
+//				});
+//
+//			} catch (IOException e) {
+//				SwingUtilities.invokeLater(() -> {
+//					if (cancelada || !isDisplayable()) {
+//						return;
+//					}
+//
+//					lblEstado.setText("No se ha podido completar la carga.");
+//					JOptionPane.showMessageDialog(this, e.getMessage(), "Error de carga", JOptionPane.ERROR_MESSAGE);
+//				});
+//			}
+//		}, "Carga-recursos");
+//
+//		hiloCarga.start();
+//	}
+	
 	private void iniciarCarga() {
-		if (hiloCarga != null) {
-			return;
-		}
+		if (hiloCarga != null) return;
 
 		hiloCarga = new Thread(() -> {
 			try {
-				if (cancelada) {
-					return;
-				}
-
 				BufferedImage fondo = cargarImagen("resources/images/fondo-menu.png");
-
-				if (cancelada) {
-					return;
-				}
-
-				SwingUtilities.invokeLater(() -> {
-					if (cancelada || !isDisplayable()) {
-						return;
-					}
-
-					panelPrincipal.setImagenFondo(fondo);
-					barraCarga.setValue(50);
-					lblEstado.setText("Fondo preparado. Cargando el logo...");
-				});
-
 				BufferedImage logo = cargarImagen("resources/images/logo.png");
-
-				if (cancelada) {
-					return;
-				}
-
 				ImageIcon iconoLogo = new ImageIcon(logo.getScaledInstance(100, -1, Image.SCALE_SMOOTH));
 
-				SwingUtilities.invokeLater(() -> {
-					if (cancelada || !isDisplayable()) {
-						return;
-					}
+				if (cancelada) return;
 
+				SwingUtilities.invokeLater(() -> {
+					if (cancelada || !isDisplayable()) return;
+
+					panelPrincipal.setImagenFondo(fondo);
 					lblLogo.setIcon(iconoLogo);
 					lblLogo.setText("");
-					barraCarga.setValue(100);
-					lblEstado.setText("Recursos preparados. Puedes continuar.");
-					btnContinuar.setEnabled(true);
+					lblEstado.setText("Preparando tu carrera...");
 				});
 
+				// Espera simulada de 3 segundos
+				for (int i = 1; i <= 100; i++) {
+					Thread.sleep(30);
+					int porcentaje = i;
+
+					SwingUtilities.invokeLater(() -> {
+						if (cancelada || !isDisplayable()) return;
+
+						barraCarga.setValue(porcentaje);
+
+						if (porcentaje == 100) {
+							lblEstado.setText("Todo listo. Puedes continuar.");
+							btnContinuar.setEnabled(true);
+						}
+					});
+				}
+
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
 			} catch (IOException e) {
 				SwingUtilities.invokeLater(() -> {
-					if (cancelada || !isDisplayable()) {
-						return;
-					}
+					if (cancelada || !isDisplayable()) return;
 
 					lblEstado.setText("No se ha podido completar la carga.");
 					JOptionPane.showMessageDialog(this, e.getMessage(), "Error de carga", JOptionPane.ERROR_MESSAGE);

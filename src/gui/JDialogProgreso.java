@@ -6,6 +6,8 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -16,6 +18,7 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
+import javax.swing.SwingUtilities;
 
 public final class JDialogProgreso extends JDialog {
 
@@ -25,6 +28,10 @@ public final class JDialogProgreso extends JDialog {
 	private static final Color COLOR_DORADO = new Color(220, 170, 75);
 	
 	private JFrame ventanaCarrera;
+	private JLabel lblEstado;
+	private JProgressBar barraProgreso;
+	private JButton btnVerResultado;
+	private transient Thread hiloTemporada;
 
 	public JDialogProgreso(JFrame ventanaPadre) {
 		
@@ -37,6 +44,17 @@ public final class JDialogProgreso extends JDialog {
 		setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
 		setContentPane(crearPanelPrincipal());
 		setLocationRelativeTo(ventanaPadre);
+		addWindowListener(new WindowAdapter() {
+			@Override
+			public void windowOpened(WindowEvent e) {
+				iniciarTemporada();
+			}
+
+			@Override
+			public void windowClosed(WindowEvent e) {
+				if (hiloTemporada != null) hiloTemporada.interrupt();
+			}
+		});
 	}
 
 	private JPanel crearPanelPrincipal() {
@@ -68,13 +86,13 @@ public final class JDialogProgreso extends JDialog {
 		panelProgreso.setLayout(new BoxLayout(panelProgreso, BoxLayout.Y_AXIS));
 		panelProgreso.setOpaque(false);
 
-		JLabel lblEstado = new JLabel("Actualizando atributos del jugador...");
+		lblEstado = new JLabel("Preparando la temporada de ejemplo...");
 		lblEstado.setFont(new Font("Arial", Font.PLAIN, 14));
 		lblEstado.setForeground(Color.LIGHT_GRAY);
 		lblEstado.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-		JProgressBar barraProgreso = new JProgressBar(0, 100);
-		barraProgreso.setValue(45);
+		barraProgreso = new JProgressBar(0, 100);
+		barraProgreso.setValue(0);
 		barraProgreso.setStringPainted(true);
 		barraProgreso.setFont(new Font("Arial", Font.BOLD, 14));
 		barraProgreso.setForeground(COLOR_DORADO);
@@ -94,7 +112,7 @@ public final class JDialogProgreso extends JDialog {
 		JPanel panelInferior = new JPanel(new BorderLayout(0, 12));
 		panelInferior.setOpaque(false);
 
-		JLabel lblAviso = new JLabel("Vista previa visual - Sin simulación activa");
+		JLabel lblAviso = new JLabel("Vista previa visual de una temporada con datos de ejemplo");
 		lblAviso.setFont(new Font("Arial", Font.PLAIN, 12));
 		lblAviso.setForeground(Color.LIGHT_GRAY);
 
@@ -111,7 +129,8 @@ public final class JDialogProgreso extends JDialog {
 			dispose();
 		});
 
-		JButton btnVerResultado = new JButton("VER RESULTADO");
+		btnVerResultado = new JButton("VER RESULTADO");
+		btnVerResultado.setEnabled(false);
 		btnVerResultado.setFont(new Font("Arial", Font.BOLD, 14));
 		btnVerResultado.setBackground(COLOR_DORADO);
 		btnVerResultado.setForeground(COLOR_FONDO);
@@ -132,5 +151,34 @@ public final class JDialogProgreso extends JDialog {
 		panelPrincipal.add(panelInferior, BorderLayout.SOUTH);
 
 		return panelPrincipal;
+	}
+	
+	private void iniciarTemporada() {
+		final int totalPartidos = 82;
+
+		hiloTemporada = new Thread(() -> {
+			try {
+				for (int i = 1; i <= totalPartidos; i++) {
+					Thread.sleep(40);
+					int partidosCompletados = i;
+
+					SwingUtilities.invokeLater(() -> {
+						if (!isDisplayable()) return;
+
+						barraProgreso.setValue(partidosCompletados * 100 / totalPartidos);
+						lblEstado.setText("Partido de ejemplo " + partidosCompletados + " de " + totalPartidos);
+
+						if (partidosCompletados == totalPartidos) {
+							lblEstado.setText("Temporada de ejemplo completada.");
+							btnVerResultado.setEnabled(true);
+						}
+					});
+				}
+			} catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+		}, "Progreso-temporada");
+
+		hiloTemporada.start();
 	}
 }
