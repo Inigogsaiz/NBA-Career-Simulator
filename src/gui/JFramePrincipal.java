@@ -152,11 +152,12 @@ public final class JFramePrincipal extends JFrame {
 
 		// Acciones
 		btnNuevaPartida.addActionListener(e -> {
-			JOptionPane.showMessageDialog(this, "La creación del jugador todavía no está disponible.");
+		    JFrameCrearJugador ventana = new JFrameCrearJugador();
+		    ventana.setVisible(true);
 		});
 
 		btnUniversoNBA.addActionListener(e -> {
-			JOptionPane.showMessageDialog(this, "El universo NBA todavía no está disponible.");
+			Navegacion.abrirUniversoNBA();
 		});
 
 		btnSalir.addActionListener(e -> {
@@ -225,7 +226,7 @@ public final class JFramePrincipal extends JFrame {
 		int opcion = JOptionPane.showConfirmDialog(this, "¿Seguro que quieres salir del juego?", "Salir", JOptionPane.YES_NO_OPTION);
 
 		if (opcion == JOptionPane.YES_OPTION) {
-			dispose();
+			Navegacion.cerrarAplicacion();
 		}
 	}
 }

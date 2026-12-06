@@ -46,6 +46,12 @@ public final class JPanelResumenCarrera extends JPanel {
 		add(lblPeriodo, BorderLayout.SOUTH);
 	}
 
+	public void mostrarNombreJugador(String nombreJugador) {
+		if (nombreJugador != null && !nombreJugador.trim().isEmpty()) {
+			lblNombre.setText(nombreJugador);
+		}
+	}
+	
 	private JPanel crearFichaJugador() {
 
 		// Ficha del jugador
