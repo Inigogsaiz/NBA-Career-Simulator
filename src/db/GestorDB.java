@@ -174,6 +174,34 @@ public class GestorDB {
 		}
 	}
 	
+	public void borrarPartida(int idPartida) throws SQLException {
+		String sqlTemporadas = "DELETE FROM Temporada WHERE id_partida = ?";
+		String sqlPartida = "DELETE FROM Partida WHERE id = ?";
+
+		try (Connection conexion = abrirConexion()) {
+			conexion.setAutoCommit(false);
+
+			try (PreparedStatement borrarTemporadas = conexion.prepareStatement(sqlTemporadas);
+					PreparedStatement borrarPartida = conexion.prepareStatement(sqlPartida)) {
+
+				borrarTemporadas.setInt(1, idPartida);
+				borrarTemporadas.executeUpdate();
+
+				borrarPartida.setInt(1, idPartida);
+				int filasBorradas = borrarPartida.executeUpdate();
+
+				if (filasBorradas != 1) {
+					throw new SQLException("No se ha encontrado la partida que quieres borrar.");
+				}
+
+				conexion.commit();
+			} catch (SQLException e) {
+				conexion.rollback();
+				throw e;
+			}
+		}
+	}
+	
 	public List<Temporada> obtenerTemporadas(int idPartida) throws SQLException {
 		List<Temporada> temporadas = new ArrayList<>();
 

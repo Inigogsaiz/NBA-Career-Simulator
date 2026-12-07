@@ -15,10 +15,12 @@ import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
+import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
 import db.GestorDB;
 import domain.Partida;
@@ -153,6 +155,8 @@ public final class JFrameCarrera extends JFrame {
 		panelNavegacion.add(crearBotonAvanzar());
 		panelNavegacion.add(Box.createVerticalStrut(12));
 		panelNavegacion.add(crearBotonMenu());
+		panelNavegacion.add(Box.createVerticalStrut(12));
+		panelNavegacion.add(crearBotonBorrarPartida());
 		
 		panelPrincipal.add(panelNavegacion, BorderLayout.WEST);
 
@@ -284,5 +288,53 @@ public final class JFrameCarrera extends JFrame {
 		});
 
 		return btnMenu;
+	}
+	
+	private JButton crearBotonBorrarPartida() {
+		JButton btnBorrar = crearBotonAccion("BORRAR PARTIDA");
+
+		btnBorrar.addActionListener(e -> {
+			int respuesta = JOptionPane.showConfirmDialog(this,
+					"¿Quieres borrar esta carrera y todas sus temporadas?",
+					"Borrar partida", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+
+			if (respuesta == JOptionPane.YES_OPTION) {
+				borrarPartidaActual();
+			}
+		});
+
+		return btnBorrar;
+	}
+	
+	private void borrarPartidaActual() {
+		JDialog dialogo = new JDialog(this, "Borrar partida", true);
+		dialogo.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
+
+		JLabel lblMensaje = new JLabel("Borrando la partida...");
+		lblMensaje.setBorder(BorderFactory.createEmptyBorder(20, 35, 20, 35));
+		dialogo.add(lblMensaje);
+		dialogo.pack();
+		dialogo.setLocationRelativeTo(this);
+
+		Thread hiloBorrado = new Thread(() -> {
+			try {
+				gestorDB.borrarPartida(idPartida);
+
+				SwingUtilities.invokeLater(() -> {
+					dialogo.dispose();
+					Navegacion.mostrarMenuPrincipal();
+					dispose();
+				});
+			} catch (SQLException e) {
+				SwingUtilities.invokeLater(() -> {
+					dialogo.dispose();
+					JOptionPane.showMessageDialog(this, "No se ha podido borrar la partida: " + e.getMessage(),
+							"Error al borrar", JOptionPane.ERROR_MESSAGE);
+				});
+			}
+		}, "Borrar-partida");
+
+		hiloBorrado.start();
+		dialogo.setVisible(true);
 	}
 }
