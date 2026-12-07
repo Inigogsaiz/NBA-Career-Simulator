@@ -23,6 +23,21 @@ public class Temporada {
 		this.ovrInicial = ovrInicial;
 		this.ovrFinal = ovrInicial;
 	}
+	
+	public Temporada(int añoInicio, String equipo, int edadInicial, double ovrInicial,
+			double ovrFinal, int partidosJugados, int minutosTotales, int puntosTotales,
+			int rebotesTotales, int asistenciasTotales, int robosTotales, int taponesTotales) {
+
+		this(añoInicio, equipo, edadInicial, ovrInicial);
+		this.ovrFinal = ovrFinal;
+		this.partidosJugados = partidosJugados;
+		this.minutosTotales = minutosTotales;
+		this.puntosTotales = puntosTotales;
+		this.rebotesTotales = rebotesTotales;
+		this.asistenciasTotales = asistenciasTotales;
+		this.robosTotales = robosTotales;
+		this.taponesTotales = taponesTotales;
+	}
 
 	public void registrarPartido(ResultadoPartido partido) {
 		if (partido.getMinutos() == 0) return;
@@ -34,6 +49,10 @@ public class Temporada {
 		asistenciasTotales += partido.getAsistencias();
 		robosTotales += partido.getRobos();
 		taponesTotales += partido.getTapones();
+	}
+	
+	public int getAñoInicio() {
+		return añoInicio;
 	}
 
 	public String getNombreTemporada() {

@@ -5,6 +5,8 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.io.IOException;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,8 +17,11 @@ import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
+import db.GestorDB;
+import domain.Partida;
 import domain.SimuladorCarrera;
 import domain.Temporada;
 
@@ -42,11 +47,13 @@ public final class JFrameCarrera extends JFrame {
 	private double ovrActual = 76;
 	private final SimuladorCarrera simulador = new SimuladorCarrera();
 	private int edadActual = 19;
-	private final int potencial = 88;
-	private final int edadInicioMejora = 21;
+	private int potencial = 88;
+	private int edadInicioMejora = 21;
 	private boolean estancado;
+	private GestorDB gestorDB;
+	private int idPartida;
 
-	public JFrameCarrera() {
+	private JFrameCarrera() {
 		setTitle("NBA Career Simulator - Carrera");
 		// Icono de la ventana
 		ImageIcon iconoVentana = new ImageIcon("resources/images/logo.png");
@@ -64,9 +71,42 @@ public final class JFrameCarrera extends JFrame {
 		panelAtributos.actualizarOvr(ovrActual);
 	}
 	
-	public JFrameCarrera(String nombreJugador) {
+	public JFrameCarrera(String nombreJugador) throws IOException, ClassNotFoundException, SQLException {
 		this();
+
+		gestorDB = new GestorDB();
+		gestorDB.crearBBDD();
+		idPartida = gestorDB.insertarPartida(nombreJugador, equipoActual, edadActual, ovrActual, potencial, edadInicioMejora, estancado);
+
 		panelResumen.mostrarNombreJugador(nombreJugador);
+	}
+	
+	public JFrameCarrera(GestorDB gestorDB, Partida partida, List<Temporada> historial) {
+		this();
+
+		this.gestorDB = gestorDB;
+		idPartida = partida.getId();
+		equipoActual = partida.getEquipoActual();
+		edadActual = partida.getEdadActual();
+		ovrActual = partida.getOvrActual();
+		potencial = partida.getPotencial();
+		edadInicioMejora = partida.getEdadInicioMejora();
+		estancado = partida.isEstancado();
+
+		panelResumen.mostrarNombreJugador(partida.getNombreJugador());
+		panelResumen.actualizarFicha(edadActual, equipoActual, ovrActual);
+		panelAtributos.actualizarOvr(ovrActual);
+
+		temporadas.addAll(historial);
+
+		for (Temporada temporada : temporadas) {
+			panelHistorial.añadirTemporada(temporada);
+		}
+
+		if (!temporadas.isEmpty()) {
+			Temporada ultimaTemporada = temporadas.get(temporadas.size() - 1);
+			panelResumen.mostrarTemporada(ultimaTemporada);
+		}
 	}
 
 	private JPanel crearPanelPrincipal() {
@@ -157,13 +197,27 @@ public final class JFrameCarrera extends JFrame {
 
 			if (!dialogo.isCompletada()) return;
 
-			estancado = simulador.calcularEstancamiento(edadActual, edadInicioMejora, estancado);
-			ovrActual = simulador.evolucionarOvr(ovrActual, potencial, edadActual, edadInicioMejora, estancado, temporada.getMinutosTotales());
+			boolean nuevoEstancado = simulador.calcularEstancamiento(edadActual, edadInicioMejora, estancado);
+			double nuevoOvr = simulador.evolucionarOvr(ovrActual, potencial, edadActual,
+					edadInicioMejora, nuevoEstancado, temporada.getMinutosTotales());
 
-			temporada.setOvrFinal(ovrActual);
+			temporada.setOvrFinal(nuevoOvr);
+
+			try {
+				gestorDB.guardarTemporada(idPartida, temporada, nuevoEstancado);
+			} catch (SQLException ex) {
+				JOptionPane.showMessageDialog(this,
+						"No se ha podido guardar la temporada: " + ex.getMessage(),
+						"Error al guardar", JOptionPane.ERROR_MESSAGE);
+				return;
+			}
+
+			estancado = nuevoEstancado;
+			ovrActual = nuevoOvr;
+			edadActual++;
+
 			temporadas.add(temporada);
 			panelHistorial.añadirTemporada(temporada);
-			edadActual++;
 			
 			panelResumen.actualizarFicha(edadActual, equipoActual, ovrActual);
 			panelResumen.mostrarTemporada(temporada);

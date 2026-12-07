@@ -6,12 +6,22 @@ import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.io.IOException;
+import java.sql.SQLException;
+import java.util.List;
+
 import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+
+import db.GestorDB;
+import domain.Partida;
+import domain.Temporada;
+
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
@@ -35,6 +45,9 @@ public final class JFramePrincipal extends JFrame {
 	private static final Color COLOR_DORADO = new Color(220, 170, 75);
 	private static final Color COLOR_HOVER = new Color(245, 195, 100); //IAG (herramienta: ChatGPT/Codex) Para la combinación de color mas clara
 
+	private JButton btnContinuar;
+	private boolean cargandoPartida;
+	
 	public JFramePrincipal() {
 
 		// Ventana
@@ -57,6 +70,10 @@ public final class JFramePrincipal extends JFrame {
 			@Override
 			public void windowClosing(WindowEvent e) {
 				confirmarSalida();
+			}
+			@Override
+			public void windowActivated(WindowEvent e) {
+				if (!cargandoPartida) actualizarBotonContinuar();
 			}
 		});
 	}
@@ -102,12 +119,13 @@ public final class JFramePrincipal extends JFrame {
 
 		// Botones
 		JButton btnNuevaPartida = crearBoton("NUEVA PARTIDA");
-		JButton btnContinuar = crearBoton("CONTINUAR");
+		btnContinuar = crearBoton("CONTINUAR");
+		btnContinuar.setEnabled(false);
 		JButton btnUniversoNBA = crearBoton("UNIVERSO NBA");
 		JButton btnSalir = crearBoton("SALIR");
 
-		btnContinuar.setEnabled(false);
 		btnContinuar.setToolTipText("Todavía no hay una partida guardada.");
+		btnContinuar.addActionListener(e -> continuarPartida());
 
 		panelContenido.add(btnNuevaPartida);
 		panelContenido.add(Box.createVerticalStrut(15));
@@ -229,4 +247,85 @@ public final class JFramePrincipal extends JFrame {
 			Navegacion.cerrarAplicacion();
 		}
 	}
+	
+	private void actualizarBotonContinuar() {
+		btnContinuar.setEnabled(false);
+
+		Thread hiloConsulta = new Thread(() -> {
+			try {
+				GestorDB gestorDB = new GestorDB();
+				gestorDB.crearBBDD();
+				boolean hayPartida = gestorDB.obtenerUltimaPartida() != null;
+
+				SwingUtilities.invokeLater(() -> {
+					if (!isActive() || cargandoPartida) return;
+
+					btnContinuar.setEnabled(hayPartida);
+
+					if (hayPartida) {
+						btnContinuar.setToolTipText("Abrir la última partida creada");
+					} else {
+						btnContinuar.setToolTipText("Todavía no hay una partida guardada.");
+					}
+				});
+			} catch (IOException | ClassNotFoundException | SQLException e) {
+				SwingUtilities.invokeLater(() -> {
+					if (!isActive() || cargandoPartida) return;
+
+					btnContinuar.setEnabled(false);
+					btnContinuar.setToolTipText("No se ha podido consultar la partida guardada.");
+				});
+				e.printStackTrace();
+			}
+		}, "Comprobar-partida");
+
+		hiloConsulta.start();
+	}
+	
+	private void continuarPartida() {
+		cargandoPartida = true;
+		btnContinuar.setEnabled(false);
+
+		Thread hiloCarga = new Thread(() -> {
+			try {
+				GestorDB gestorDB = new GestorDB();
+				gestorDB.crearBBDD();
+
+				Partida partida = gestorDB.obtenerUltimaPartida();
+
+				if (partida == null) {
+					SwingUtilities.invokeLater(() -> {
+						cargandoPartida = false;;
+						if (!isDisplayable()) return;
+
+						JOptionPane.showMessageDialog(this, "Todavía no hay ninguna partida guardada.");
+					});
+					return;
+				}
+
+				List<Temporada> historial = gestorDB.obtenerTemporadas(partida.getId());
+
+				SwingUtilities.invokeLater(() -> {
+					cargandoPartida = false;;
+					if (!isDisplayable()) return;
+
+					JFrameCarrera ventana = new JFrameCarrera(gestorDB, partida, historial);
+					ventana.setVisible(true);
+					dispose();
+				});
+
+			} catch (IOException | ClassNotFoundException | SQLException e) {
+				SwingUtilities.invokeLater(() -> {
+					cargandoPartida = false;;
+					if (!isDisplayable()) return;
+
+					JOptionPane.showMessageDialog(this, "No se ha podido cargar la partida: " + e.getMessage(),
+							"Error al continuar", JOptionPane.ERROR_MESSAGE);
+				});
+			}
+		}, "Cargar-partida");
+
+		hiloCarga.start();
+	}
+	
 }
