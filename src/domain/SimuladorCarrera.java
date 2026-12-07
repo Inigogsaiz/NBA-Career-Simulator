@@ -66,9 +66,9 @@ public class SimuladorCarrera {
 	}
 
 	// IAG (herramienta: ChatGPT)
-	// Hemos pedido ayuda para elegir las probabilidades y el cálculo de minutos y puntos.
+	// Hemos pedido ayuda para elegir las probabilidades y el cálculo de las estadisticas.
 	
-	public ResultadoPartido simularPartido(double ovr, int partidosDeBajaPendientes) {
+	public ResultadoPartido simularPartido(double ovr, int partidosDeBajaPendientes, String posicion, int rebote, int pase, int defensa) {
 		if (partidosDeBajaPendientes > 0) {
 			return new ResultadoPartido(0, 0, partidosDeBajaPendientes - 1);
 		}
@@ -99,7 +99,37 @@ public class SimuladorCarrera {
 			}
 		}
 
-		return new ResultadoPartido(minutos, puntos, 0);
+		boolean interior = "Pívot".equalsIgnoreCase(posicion) || "Ala-pívot".equalsIgnoreCase(posicion);
+		boolean base = "Base".equalsIgnoreCase(posicion);
+
+		double probRebote = 0.04 + rebote * 0.0015;
+		double probAsistencia = 0.02 + pase * 0.0015;
+		double probRobo = 0.008 + defensa * 0.0004;
+		double probTapon = 0.002 + defensa * 0.00015;
+
+		if (interior) {
+			probRebote += 0.10;
+			probTapon += 0.035;
+		}
+
+		if (base) probAsistencia += 0.07;
+
+		int rebotes = calcularEstadistica(minutos, probRebote);
+		int asistencias = calcularEstadistica(minutos, probAsistencia);
+		int robos = calcularEstadistica(minutos, probRobo);
+		int tapones = calcularEstadistica(minutos, probTapon);
+
+		return new ResultadoPartido(minutos, puntos, rebotes, asistencias, robos, tapones, 0);
+	}
+	
+	private int calcularEstadistica(int minutos, double probabilidadPorMinuto) {
+		int total = 0;
+
+		for (int i = 0; i < minutos; i++) {
+			if (r.nextDouble() < probabilidadPorMinuto) total++;
+		}
+
+		return total;
 	}
 	
 	private double variacion(double amplitud) {

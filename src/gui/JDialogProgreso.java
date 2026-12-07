@@ -35,6 +35,13 @@ public final class JDialogProgreso extends JDialog {
 	private JProgressBar barraProgreso;
 	private JButton btnVerResultado;
 	private transient Thread hiloTemporada;
+	private int partidosJugados;
+	private int puntosTotales;
+	private int minutosTotales;
+	private int rebotesTotales;
+	private int asistenciasTotales;
+	private int robosTotales;
+	private int taponesTotales;
 
 	public JDialogProgreso(JFrame ventanaPadre) {
 		
@@ -140,7 +147,7 @@ public final class JDialogProgreso extends JDialog {
 		btnVerResultado.setBorder(BorderFactory.createEmptyBorder(10, 18, 10, 18));
 
 		btnVerResultado.addActionListener(e -> {
-			JDialogResultadoTemporada resultado = new JDialogResultadoTemporada(ventanaCarrera);
+			JDialogResultadoTemporada resultado = new JDialogResultadoTemporada(ventanaCarrera, partidosJugados, puntosTotales, minutosTotales, rebotesTotales, asistenciasTotales, robosTotales, taponesTotales);
 			dispose();
 			resultado.setVisible(true);
 		});
@@ -159,6 +166,10 @@ public final class JDialogProgreso extends JDialog {
 	private void iniciarTemporada() {
 		final int totalPartidos = 82;
 		final double ovrPrueba = 76;
+		final String posicionPrueba = "Base";
+		final int rebotePrueba = 55;
+		final int pasePrueba = 82;
+		final int defensaPrueba = 75;
 
 		hiloTemporada = new Thread(() -> {
 			SimuladorCarrera simulador = new SimuladorCarrera();
@@ -168,7 +179,7 @@ public final class JDialogProgreso extends JDialog {
 				for (int i = 1; i <= totalPartidos; i++) {
 					Thread.sleep(40);
 					
-					ResultadoPartido partido = simulador.simularPartido(ovrPrueba, partidosDeBajaPendientes);
+					ResultadoPartido partido = simulador.simularPartido(ovrPrueba, partidosDeBajaPendientes, posicionPrueba, rebotePrueba, pasePrueba, defensaPrueba);
 					partidosDeBajaPendientes = partido.getPartidosDeBajaPendientes();
 					
 					int numeroPartido  = i;
@@ -177,6 +188,16 @@ public final class JDialogProgreso extends JDialog {
 					SwingUtilities.invokeLater(() -> {
 						if (!isDisplayable()) return;
 
+						if (partido.getMinutos() > 0) {
+							partidosJugados++;
+							puntosTotales += partido.getPuntos();
+							minutosTotales += partido.getMinutos();
+							rebotesTotales += partido.getRebotes();
+							asistenciasTotales += partido.getAsistencias();
+							robosTotales += partido.getRobos();
+							taponesTotales += partido.getTapones();
+						}
+						
 						barraProgreso.setValue(numeroPartido  * 100 / totalPartidos);
 						lblEstado.setText(resumen);
 
