@@ -12,8 +12,16 @@ public final class JPanelFondo extends JPanel {
 
 	private static final long serialVersionUID = 1L;
 
-	// Imagen de fondo generada con IA mediante ChatGPT.
-	private Image imagenFondo;
+	// Imagen de fondo generada con IA mediante ChatGPT. 
+	private transient Image imagenFondo;
+	
+	public JPanelFondo() {
+	}
+
+	public void setImagenFondo(Image imagenFondo) {
+		this.imagenFondo = imagenFondo;
+		repaint();
+	}
 
 	public JPanelFondo(String rutaImagen) {
 		ImageIcon icono = new ImageIcon(rutaImagen);

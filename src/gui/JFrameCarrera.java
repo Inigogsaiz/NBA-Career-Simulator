@@ -5,14 +5,27 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.io.IOException;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
+import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+
+import db.GestorDB;
+import domain.Partida;
+import domain.SimuladorCarrera;
+import domain.Temporada;
 
 import java.awt.CardLayout;
 
@@ -27,8 +40,21 @@ public final class JFrameCarrera extends JFrame {
 	private CardLayout tarjetas;
 	private JPanel panelCentral;
 	private JPanelResumenCarrera panelResumen;
+	private JPanelAtributos panelAtributos;
+	private JPanelHistorial panelHistorial;
+	
+	private transient final List<Temporada> temporadas = new ArrayList<>();
+	private String equipoActual;
+	private double ovrActual = 76;
+	private transient final SimuladorCarrera simulador = new SimuladorCarrera();
+	private int edadActual = 19;
+	private int potencial;
+	private int edadInicioMejora;
+	private boolean estancado;
+	private transient GestorDB gestorDB;
+	private int idPartida;
 
-	public JFrameCarrera() {
+	private JFrameCarrera() {
 		setTitle("NBA Career Simulator - Carrera");
 		// Icono de la ventana
 		ImageIcon iconoVentana = new ImageIcon("resources/images/logo.png");
@@ -42,11 +68,54 @@ public final class JFrameCarrera extends JFrame {
 		setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
 		setContentPane(crearPanelPrincipal());
+		panelAtributos.actualizarOvr(ovrActual);
 	}
 	
-	public JFrameCarrera(String nombreJugador) {
+	public JFrameCarrera(String nombreJugador) throws IOException, ClassNotFoundException, SQLException {
+		// Equipo de prueba hasta que el Draft pase el equipo seleccionado
+		this(nombreJugador, "Celtics");
+	}
+	
+	public JFrameCarrera(String nombreJugador, String equipoDraft) throws IOException, ClassNotFoundException, SQLException {
 		this();
+		equipoActual = equipoDraft;
+		potencial = simulador.calcularPotencial(ovrActual);
+		edadInicioMejora = simulador.calcularEdadInicioMejora(edadActual);
+
+		gestorDB = new GestorDB();
+		gestorDB.crearBBDD();
+		idPartida = gestorDB.insertarPartida(nombreJugador, equipoActual, edadActual, ovrActual, potencial, edadInicioMejora, estancado);
+
 		panelResumen.mostrarNombreJugador(nombreJugador);
+		panelResumen.actualizarFicha(edadActual, equipoActual, ovrActual);
+	}
+	
+	public JFrameCarrera(GestorDB gestorDB, Partida partida, List<Temporada> historial) {
+		this();
+
+		this.gestorDB = gestorDB;
+		idPartida = partida.getId();
+		equipoActual = partida.getEquipoActual();
+		edadActual = partida.getEdadActual();
+		ovrActual = partida.getOvrActual();
+		potencial = partida.getPotencial();
+		edadInicioMejora = partida.getEdadInicioMejora();
+		estancado = partida.isEstancado();
+
+		panelResumen.mostrarNombreJugador(partida.getNombreJugador());
+		panelResumen.actualizarFicha(edadActual, equipoActual, ovrActual);
+		panelAtributos.actualizarOvr(ovrActual);
+
+		temporadas.addAll(historial);
+
+		for (Temporada temporada : temporadas) {
+			panelHistorial.añadirTemporada(temporada);
+		}
+
+		if (!temporadas.isEmpty()) {
+			Temporada ultimaTemporada = temporadas.get(temporadas.size() - 1);
+			panelResumen.mostrarTemporada(ultimaTemporada);
+		}
 	}
 
 	private JPanel crearPanelPrincipal() {
@@ -68,8 +137,10 @@ public final class JFrameCarrera extends JFrame {
 
 		panelResumen = new JPanelResumenCarrera();
 		panelCentral.add(panelResumen, "resumen");
-		panelCentral.add(new JPanelAtributos(), "atributos");
-		panelCentral.add(new JPanelHistorial(), "historial");
+		panelAtributos = new JPanelAtributos();
+		panelCentral.add(panelAtributos, "atributos");
+		panelHistorial = new JPanelHistorial();
+		panelCentral.add(panelHistorial, "historial");
 
 		panelPrincipal.add(panelCentral, BorderLayout.CENTER);
 
@@ -91,6 +162,8 @@ public final class JFrameCarrera extends JFrame {
 		panelNavegacion.add(crearBotonAvanzar());
 		panelNavegacion.add(Box.createVerticalStrut(12));
 		panelNavegacion.add(crearBotonMenu());
+		panelNavegacion.add(Box.createVerticalStrut(12));
+		panelNavegacion.add(crearBotonBorrarPartida());
 		
 		panelPrincipal.add(panelNavegacion, BorderLayout.WEST);
 
@@ -127,11 +200,67 @@ public final class JFrameCarrera extends JFrame {
 		btnAvanzar.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
 		btnAvanzar.addActionListener(e -> {
-			JDialogProgreso dialogo = new JDialogProgreso(this);
+			int añoInicio = 2026;
+
+			if (!temporadas.isEmpty()) {
+				Temporada ultimaTemporada = temporadas.get(temporadas.size() - 1);
+				añoInicio = ultimaTemporada.getAñoInicio() + 1;
+			}
+			Temporada temporada = new Temporada(añoInicio, equipoActual, edadActual, ovrActual);
+
+			JDialogProgreso dialogo = new JDialogProgreso(this, temporada);
 			dialogo.setVisible(true);
+
+			if (!dialogo.isCompletada()) return;
+
+			boolean nuevoEstancado = simulador.calcularEstancamiento(edadActual, edadInicioMejora, estancado);
+			double nuevoOvr = simulador.evolucionarOvr(ovrActual, potencial, edadActual,
+					edadInicioMejora, nuevoEstancado, temporada.getMinutosTotales());
+
+			temporada.setOvrFinal(nuevoOvr);
+			guardarTemporadaEnSegundoPlano(temporada, nuevoEstancado, dialogo.isVerResultado());
+			
 		});
 
 		return btnAvanzar;
+	}
+	
+	private void guardarTemporadaEnSegundoPlano(Temporada temporada, boolean nuevoEstancado, boolean verResultado) {
+		JDialog dialogoEspera = crearDialogoEspera("Guardar temporada", "Guardando la temporada...");
+
+		Thread hiloGuardado = new Thread(() -> {
+			try {
+				gestorDB.guardarTemporada(idPartida, temporada, nuevoEstancado);
+
+				SwingUtilities.invokeLater(() -> {
+					estancado = nuevoEstancado;
+					ovrActual = temporada.getOvrFinal();
+					edadActual++;
+
+					temporadas.add(temporada);
+					panelHistorial.añadirTemporada(temporada);
+					panelResumen.actualizarFicha(edadActual, equipoActual, ovrActual);
+					panelResumen.mostrarTemporada(temporada);
+					panelAtributos.actualizarOvr(ovrActual);
+
+					dialogoEspera.dispose();
+
+					if (verResultado) {
+						JDialogResultadoTemporada resultado = new JDialogResultadoTemporada(this, temporada);
+						resultado.setVisible(true);
+					}
+				});
+			} catch (SQLException e) {
+				SwingUtilities.invokeLater(() -> {
+					dialogoEspera.dispose();
+					JOptionPane.showMessageDialog(this, "No se ha podido guardar la temporada: " + e.getMessage(),
+							"Error al guardar", JOptionPane.ERROR_MESSAGE);
+				});
+			}
+		}, "Guardar-temporada");
+
+		hiloGuardado.start();
+		dialogoEspera.setVisible(true);
 	}
 	
 	private JButton crearBotonConfiguracion() {
@@ -186,5 +315,59 @@ public final class JFrameCarrera extends JFrame {
 		});
 
 		return btnMenu;
+	}
+	
+	private JButton crearBotonBorrarPartida() {
+		JButton btnBorrar = crearBotonAccion("BORRAR PARTIDA");
+
+		btnBorrar.addActionListener(e -> {
+			int respuesta = JOptionPane.showConfirmDialog(this,
+					"¿Quieres borrar esta carrera y todas sus temporadas?",
+					"Borrar partida", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+
+			if (respuesta == JOptionPane.YES_OPTION) {
+				borrarPartidaActual();
+			}
+		});
+
+		return btnBorrar;
+	}
+	
+	private JDialog crearDialogoEspera(String titulo, String mensaje) {
+		JDialog dialogo = new JDialog(this, titulo, true);
+		dialogo.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
+
+		JLabel lblMensaje = new JLabel(mensaje);
+		lblMensaje.setBorder(BorderFactory.createEmptyBorder(20, 35, 20, 35));
+		dialogo.add(lblMensaje);
+		dialogo.pack();
+		dialogo.setLocationRelativeTo(this);
+
+		return dialogo;
+	}
+	
+	private void borrarPartidaActual() {
+		JDialog dialogo = crearDialogoEspera("Borrar partida", "Borrando la partida...");
+
+		Thread hiloBorrado = new Thread(() -> {
+			try {
+				gestorDB.borrarPartida(idPartida);
+
+				SwingUtilities.invokeLater(() -> {
+					dialogo.dispose();
+					Navegacion.mostrarMenuPrincipal();
+					dispose();
+				});
+			} catch (SQLException e) {
+				SwingUtilities.invokeLater(() -> {
+					dialogo.dispose();
+					JOptionPane.showMessageDialog(this, "No se ha podido borrar la partida: " + e.getMessage(),
+							"Error al borrar", JOptionPane.ERROR_MESSAGE);
+				});
+			}
+		}, "Borrar-partida");
+
+		hiloBorrado.start();
+		dialogo.setVisible(true);
 	}
 }

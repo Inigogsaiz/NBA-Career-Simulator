@@ -14,6 +14,8 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
+import domain.Temporada;
+
 public final class JDialogResultadoTemporada extends JDialog {
 
 	private static final long serialVersionUID = 1L;
@@ -22,17 +24,19 @@ public final class JDialogResultadoTemporada extends JDialog {
 	private static final Color COLOR_TARJETA = new Color(26, 42, 65);
 	private static final Color COLOR_DORADO = new Color(220, 170, 75);
 
-	public JDialogResultadoTemporada(JFrame ventanaPadre) {
+	public JDialogResultadoTemporada(JFrame ventanaPadre, Temporada temporada)  {
 		super(ventanaPadre, "Resultado de temporada", true);
 
 		setSize(700, 560);
 		setResizable(false);
 		setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
-		setContentPane(crearPanelPrincipal());
+		setContentPane(crearPanelPrincipal(temporada));
 		setLocationRelativeTo(ventanaPadre);
 	}
 
-	private JPanel crearPanelPrincipal() {
+	private JPanel crearPanelPrincipal(Temporada temporada)  {
+		
+		int partidosJugados = temporada.getPartidosJugados();
 		JPanel panelPrincipal = new JPanel(new BorderLayout(0, 20));
 		panelPrincipal.setBackground(COLOR_FONDO);
 		panelPrincipal.setBorder(BorderFactory.createEmptyBorder(25, 25, 25, 25));
@@ -45,7 +49,8 @@ public final class JDialogResultadoTemporada extends JDialog {
 		lblTitulo.setFont(new Font("Arial", Font.BOLD, 24));
 		lblTitulo.setForeground(Color.WHITE);
 
-		JLabel lblTemporada = new JLabel("2030/31 - Celtics - 74 partidos", SwingConstants.CENTER);
+		String resumen = temporada.getNombreTemporada() + " - " + temporada.getEquipo() + " - " + partidosJugados + " partidos jugados";
+		JLabel lblTemporada = new JLabel(resumen, SwingConstants.CENTER);
 		lblTemporada.setFont(new Font("Arial", Font.PLAIN, 16));
 		lblTemporada.setForeground(COLOR_DORADO);
 
@@ -58,7 +63,18 @@ public final class JDialogResultadoTemporada extends JDialog {
 		JPanel panelContenido = new JPanel(new BorderLayout(0, 15));
 		panelContenido.setOpaque(false);
 
-		JLabel lblOVR = new JLabel("OVR 78 → 81  (+3)", SwingConstants.CENTER);
+		int ovrInicial = (int) Math.round(temporada.getOvrInicial());
+		int ovrFinal = (int) Math.round(temporada.getOvrFinal());
+		int cambio = ovrFinal - ovrInicial;
+		String textoCambio;
+		if (cambio > 0) {
+			textoCambio = "+" + cambio;
+		} else {
+			textoCambio = String.valueOf(cambio);
+		}
+		
+
+		JLabel lblOVR = new JLabel("OVR " + ovrInicial + " → " + ovrFinal + " (" + textoCambio + ")", SwingConstants.CENTER);
 		lblOVR.setFont(new Font("Arial", Font.BOLD, 30));
 		lblOVR.setForeground(COLOR_DORADO);
 		lblOVR.setBorder(BorderFactory.createEmptyBorder(10, 0, 10, 0));
@@ -69,23 +85,22 @@ public final class JDialogResultadoTemporada extends JDialog {
 		JPanel panelEstadisticas = new JPanel(new GridLayout(2, 3, 12, 12));
 		panelEstadisticas.setOpaque(false);
 
-		panelEstadisticas.add(crearTarjeta("PUNTOS", "18,4"));
-		panelEstadisticas.add(crearTarjeta("REBOTES", "4,2"));
-		panelEstadisticas.add(crearTarjeta("ASISTENCIAS", "7,1"));
-		panelEstadisticas.add(crearTarjeta("ROBOS", "1,2"));
-		panelEstadisticas.add(crearTarjeta("TAPONES", "0,3"));
-		panelEstadisticas.add(crearTarjeta("MINUTOS", "30,6"));
+		panelEstadisticas.add(crearTarjeta("PUNTOS", formatearMedia(temporada.getPuntosTotales(), partidosJugados)));
+		panelEstadisticas.add(crearTarjeta("REBOTES", formatearMedia(temporada.getRebotesTotales(), partidosJugados)));
+		panelEstadisticas.add(crearTarjeta("ASISTENCIAS", formatearMedia(temporada.getAsistenciasTotales(), partidosJugados)));
+		panelEstadisticas.add(crearTarjeta("ROBOS", formatearMedia(temporada.getRobosTotales(), partidosJugados)));
+		panelEstadisticas.add(crearTarjeta("TAPONES", formatearMedia(temporada.getTaponesTotales(), partidosJugados)));	
+		panelEstadisticas.add(crearTarjeta("MINUTOS", formatearMedia(temporada.getMinutosTotales(), partidosJugados)));
 
 		panelContenido.add(panelEstadisticas, BorderLayout.CENTER);
 
 		// Balance
-		JPanel panelBalance = new JPanel(new GridLayout(3, 1, 0, 6));
+		JPanel panelBalance = new JPanel(new GridLayout(2, 1, 0, 6));
 		panelBalance.setOpaque(false);
 
 		String[] textos = {
 			"Balance del equipo: 47 victorias y 35 derrotas.",
 			"Premios individuales: ninguno.",
-			"Evolución destacada: mejora en pase y tiro."
 		};
 
 		for (String texto : textos) {
@@ -103,7 +118,7 @@ public final class JDialogResultadoTemporada extends JDialog {
 		JPanel panelInferior = new JPanel(new BorderLayout(0, 10));
 		panelInferior.setOpaque(false);
 
-		JLabel lblAviso = new JLabel("Vista previa - Resultados ficticios - Medias por partido");
+		JLabel lblAviso = new JLabel("Medias por partido y evolución del OVR calculadas. Balance y premios de ejemplo.");
 		lblAviso.setFont(new Font("Arial", Font.PLAIN, 12));
 		lblAviso.setForeground(Color.LIGHT_GRAY);
 
@@ -130,6 +145,15 @@ public final class JDialogResultadoTemporada extends JDialog {
 		return panelPrincipal;
 	}
 
+	private String formatearMedia(int total, int partidosJugados) {
+		if (partidosJugados == 0) {
+			return "-";
+		}
+		double media = (double) total / partidosJugados;
+		double mediaRedondeada = Math.round(media * 10) / 10.0;
+		return Double.toString(mediaRedondeada);
+	}
+	
 	private JPanel crearTarjeta(String titulo, String valor) {
 		JPanel panelTarjeta = new JPanel(new BorderLayout(0, 8));
 		panelTarjeta.setBackground(COLOR_TARJETA);

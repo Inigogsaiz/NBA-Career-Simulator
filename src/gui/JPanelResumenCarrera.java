@@ -9,6 +9,8 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
+import domain.Temporada;
+
 public final class JPanelResumenCarrera extends JPanel {
 
 	private static final long serialVersionUID = 1L;
@@ -22,6 +24,7 @@ public final class JPanelResumenCarrera extends JPanel {
 	private JLabel lblDatosJugador;
 	private JLabel lblEquipo;
 	private JLabel lblOVR;
+	private JLabel lblPeriodo;
 	private JLabel lblPuntos = new JLabel("-");
 	private JLabel lblRebotes = new JLabel("-");
 	private JLabel lblAsistencias = new JLabel("-");
@@ -39,7 +42,7 @@ public final class JPanelResumenCarrera extends JPanel {
 		// Estadísticas
 		add(crearPanelEstadisticas(), BorderLayout.CENTER);
 
-		JLabel lblPeriodo = new JLabel("Medias por partido - Sin temporadas completadas", SwingConstants.CENTER);
+		lblPeriodo = new JLabel("Medias por partido - Sin temporadas completadas", SwingConstants.CENTER);
 		lblPeriodo.setFont(new Font("Arial", Font.PLAIN, 13));
 		lblPeriodo.setForeground(Color.LIGHT_GRAY);
 
@@ -50,6 +53,27 @@ public final class JPanelResumenCarrera extends JPanel {
 		if (nombreJugador != null && !nombreJugador.trim().isEmpty()) {
 			lblNombre.setText(nombreJugador);
 		}
+	}
+	
+	
+	
+	public void actualizarFicha(int edad, String equipo, double ovr) {
+		lblDatosJugador.setText("Edad: " + edad + " | Nacionalidad: - | Posición: -");
+		lblEquipo.setText("Equipo: " + equipo);
+		lblOVR.setText(String.valueOf(Math.round(ovr)));
+	}
+
+	public void mostrarTemporada(Temporada temporada) {
+		int partidos = temporada.getPartidosJugados();
+
+		lblPuntos.setText(formatearMedia(temporada.getPuntosTotales(), partidos));
+		lblRebotes.setText(formatearMedia(temporada.getRebotesTotales(), partidos));
+		lblAsistencias.setText(formatearMedia(temporada.getAsistenciasTotales(), partidos));
+		lblRobos.setText(formatearMedia(temporada.getRobosTotales(), partidos));
+		lblTapones.setText(formatearMedia(temporada.getTaponesTotales(), partidos));
+		lblMinutos.setText(formatearMedia(temporada.getMinutosTotales(), partidos));
+
+		lblPeriodo.setText("Medias por partido - Temporada " + temporada.getNombreTemporada());
 	}
 	
 	private JPanel crearFichaJugador() {
@@ -133,5 +157,14 @@ public final class JPanelResumenCarrera extends JPanel {
 		panelTarjeta.add(lblValor, BorderLayout.CENTER);
 
 		return panelTarjeta;
+	}
+	
+	private String formatearMedia(int total, int partidosJugados) {
+		if (partidosJugados == 0) {
+			return "-";
+		}
+		double media = (double) total / partidosJugados;
+		double mediaRedondeada = Math.round(media * 10) / 10.0;
+		return Double.toString(mediaRedondeada);
 	}
 }

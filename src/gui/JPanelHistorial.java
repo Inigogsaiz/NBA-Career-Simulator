@@ -16,6 +16,8 @@ import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
+import domain.Temporada;
+
 public final class JPanelHistorial extends JPanel {
 
 	private static final long serialVersionUID = 1L;
@@ -26,6 +28,7 @@ public final class JPanelHistorial extends JPanel {
 	private static final Color COLOR_ALTERNO = new Color(22, 36, 55);
 	private static final Color COLOR_DORADO = new Color(220, 170, 75);
 	private JLabel lblDetalle = new JLabel("Elige una temporada para ver sus datos.", SwingConstants.CENTER);
+	private DefaultTableModel modelo;
 
 	public JPanelHistorial() {
 		setLayout(new BorderLayout(0, 20));
@@ -44,7 +47,7 @@ public final class JPanelHistorial extends JPanel {
 
 		add(scrollTabla, BorderLayout.CENTER);
 
-		JLabel lblAviso = new JLabel("Vista previa - Temporadas y equipos ficticios", SwingConstants.CENTER);
+		JLabel lblAviso = new JLabel("Estadísticas por partido - OVR al final de cada temporada", SwingConstants.CENTER);
 		lblAviso.setFont(new Font("Arial", Font.PLAIN, 13));
 		lblAviso.setForeground(Color.LIGHT_GRAY);
 
@@ -66,13 +69,9 @@ public final class JPanelHistorial extends JPanel {
 		// Datos de ejemplo
 		String[] columnas = {"TEMPORADA", "EQUIPO", "PJ", "MIN", "PTS", "REB", "AST", "ROB", "TAP", "OVR", "Δ OVR"};
 
-		Object[][] datos = {
-			{"2027/28", "Cavaliers", 68, 24.6, 12.4, 3.1, 5.2, 0.9, 0.2, 76, 3},
-			{"2028/29", "Celtics", 74, 29.8, 16.7, 3.8, 6.4, 1.1, 0.3, 79, 3},
-			{"2029/30", "Celtics", 71, 28.5, 15.9, 3.6, 6.2, 1.0, 0.2, 78, -1}
-		};
-
-		DefaultTableModel modelo = new DefaultTableModel(datos, columnas) {
+		
+		
+		modelo = new DefaultTableModel(columnas, 0) {
 
 			private static final long serialVersionUID = 1L;
 			
@@ -121,8 +120,10 @@ public final class JPanelHistorial extends JPanel {
 
 				setHorizontalAlignment(columna < 2 ? SwingConstants.LEFT : SwingConstants.CENTER);
 
-				if (valor instanceof Double) {
-					setText(String.format("%.1f", valor));
+				if (valor == null) {
+					setText("-");
+				} else if (valor instanceof Double) {
+					setText(valor.toString());
 				}
 
 				if (!seleccionado) {
@@ -173,5 +174,32 @@ public final class JPanelHistorial extends JPanel {
 		});
 		
 		return tabla;
+	}
+	
+	public void añadirTemporada(Temporada temporada) {
+		int partidos = temporada.getPartidosJugados();
+		int ovrInicial = (int) Math.round(temporada.getOvrInicial());
+		int ovrFinal = (int) Math.round(temporada.getOvrFinal());
+
+		modelo.addRow(new Object[] {
+			temporada.getNombreTemporada(),
+			temporada.getEquipo(),
+			partidos,
+			calcularMedia(temporada.getMinutosTotales(), partidos),
+			calcularMedia(temporada.getPuntosTotales(), partidos),
+			calcularMedia(temporada.getRebotesTotales(), partidos),
+			calcularMedia(temporada.getAsistenciasTotales(), partidos),
+			calcularMedia(temporada.getRobosTotales(), partidos),
+			calcularMedia(temporada.getTaponesTotales(), partidos),
+			ovrFinal,
+			ovrFinal - ovrInicial
+		});
+	}
+
+	private Double calcularMedia(int total, int partidos) {
+		if (partidos == 0) return null;
+
+		double media = (double) total / partidos;
+		return Math.round(media * 10) / 10.0;
 	}
 }

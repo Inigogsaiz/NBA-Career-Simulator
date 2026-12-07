@@ -2,6 +2,9 @@
 package gui;
 
 import java.awt.*;
+import java.io.IOException;
+import java.sql.SQLException;
+
 import javax.swing.*;
 
 public class JPanelResultadoDraft extends JPanel {
@@ -41,11 +44,21 @@ public class JPanelResultadoDraft extends JPanel {
 			JDialogCarga dialogoCarga = new JDialogCarga(ventanaCreacion);
 			dialogoCarga.setVisible(true);
 
-			JFrameCarrera ventanaCarrera = new JFrameCarrera(nombreJugador);
-			ventanaCarrera.setVisible(true);
+			if (!dialogoCarga.isCargaAceptada()) {
+				return;
+			}
+			
+			try {
+				JFrameCarrera ventanaCarrera = new JFrameCarrera(nombreJugador);
+				ventanaCarrera.setVisible(true);
 
-			if (ventanaCreacion != null) {
-				ventanaCreacion.dispose();
+				if (ventanaCreacion != null) {
+					ventanaCreacion.dispose();
+				}
+			} catch (IOException | ClassNotFoundException | SQLException ex) {
+				JOptionPane.showMessageDialog(this,
+						"No se ha podido crear la partida: " + ex.getMessage(),
+						"Error al iniciar la carrera", JOptionPane.ERROR_MESSAGE);
 			}
 		});
 
