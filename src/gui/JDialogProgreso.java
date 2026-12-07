@@ -20,6 +20,9 @@ import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.SwingUtilities;
 
+import domain.ResultadoPartido;
+import domain.SimuladorCarrera;
+
 public final class JDialogProgreso extends JDialog {
 
 	private static final long serialVersionUID = 1L;
@@ -112,7 +115,7 @@ public final class JDialogProgreso extends JDialog {
 		JPanel panelInferior = new JPanel(new BorderLayout(0, 12));
 		panelInferior.setOpaque(false);
 
-		JLabel lblAviso = new JLabel("Vista previa visual de una temporada con datos de ejemplo");
+		JLabel lblAviso = new JLabel("Simulación de prueba con un jugador de 76 de OVR");
 		lblAviso.setFont(new Font("Arial", Font.PLAIN, 12));
 		lblAviso.setForeground(Color.LIGHT_GRAY);
 
@@ -155,21 +158,29 @@ public final class JDialogProgreso extends JDialog {
 	
 	private void iniciarTemporada() {
 		final int totalPartidos = 82;
+		final double ovrPrueba = 76;
 
 		hiloTemporada = new Thread(() -> {
+			SimuladorCarrera simulador = new SimuladorCarrera();
+			int partidosDeBajaPendientes = 0;
+			
 			try {
 				for (int i = 1; i <= totalPartidos; i++) {
 					Thread.sleep(40);
-					int partidosCompletados = i;
+					
+					ResultadoPartido partido = simulador.simularPartido(ovrPrueba, partidosDeBajaPendientes);
+					partidosDeBajaPendientes = partido.getPartidosDeBajaPendientes();
+					
+					int numeroPartido  = i;
+					String resumen = "Partido " + numeroPartido + ": " + partido.getMinutos()+ " min y " + partido.getPuntos() + " puntos";
 
 					SwingUtilities.invokeLater(() -> {
 						if (!isDisplayable()) return;
 
-						barraProgreso.setValue(partidosCompletados * 100 / totalPartidos);
-						lblEstado.setText("Partido de ejemplo " + partidosCompletados + " de " + totalPartidos);
+						barraProgreso.setValue(numeroPartido  * 100 / totalPartidos);
+						lblEstado.setText(resumen);
 
-						if (partidosCompletados == totalPartidos) {
-							lblEstado.setText("Temporada de ejemplo completada.");
+						if (numeroPartido  == totalPartidos) {
 							btnVerResultado.setEnabled(true);
 						}
 					});
