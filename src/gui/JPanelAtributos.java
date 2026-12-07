@@ -20,6 +20,8 @@ public final class JPanelAtributos extends JPanel {
 	private static final Color COLOR_FONDO = new Color(18, 30, 48);
 	private static final Color COLOR_TARJETA = new Color(26, 42, 65);
 	private static final Color COLOR_DORADO = new Color(220, 170, 75);
+	
+	private JLabel lblOVR;
 
 	public JPanelAtributos() {
 		setLayout(new BorderLayout(0, 20));
@@ -34,7 +36,7 @@ public final class JPanelAtributos extends JPanel {
 		lblTitulo.setFont(new Font("Arial", Font.BOLD, 24));
 		lblTitulo.setForeground(Color.WHITE);
 
-		JLabel lblOVR = new JLabel("OVR 76");
+		lblOVR = new JLabel();
 		lblOVR.setFont(new Font("Arial", Font.BOLD, 24));
 		lblOVR.setForeground(COLOR_DORADO);
 
@@ -56,7 +58,7 @@ public final class JPanelAtributos extends JPanel {
 
 		add(panelBarras, BorderLayout.CENTER);
 
-		JLabel lblAviso = new JLabel("Vista previa · Valores de ejemplo", SwingConstants.CENTER);
+		JLabel lblAviso = new JLabel("Vista previa - Valores de ejemplo", SwingConstants.CENTER);
 		lblAviso.setFont(new Font("Arial", Font.PLAIN, 13));
 		lblAviso.setForeground(Color.LIGHT_GRAY);
 
@@ -86,5 +88,9 @@ public final class JPanelAtributos extends JPanel {
 		panelFila.add(barra, BorderLayout.CENTER);
 
 		return panelFila;
+	}
+	
+	public void actualizarOvr(double ovr) {
+		lblOVR.setText("OVR " + Math.round(ovr));
 	}
 }

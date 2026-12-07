@@ -5,6 +5,9 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.util.ArrayList;
+import java.util.List;
+
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -13,6 +16,9 @@ import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+
+import domain.SimuladorCarrera;
+import domain.Temporada;
 
 import java.awt.CardLayout;
 
@@ -27,6 +33,18 @@ public final class JFrameCarrera extends JFrame {
 	private CardLayout tarjetas;
 	private JPanel panelCentral;
 	private JPanelResumenCarrera panelResumen;
+	private JPanelAtributos panelAtributos;
+	private JPanelHistorial panelHistorial;
+	
+	private final List<Temporada> temporadas = new ArrayList<>();
+	// Datos de prueba hasta conectar el Draft
+	private String equipoActual = "Celtics";
+	private double ovrActual = 76;
+	private final SimuladorCarrera simulador = new SimuladorCarrera();
+	private int edadActual = 19;
+	private final int potencial = 88;
+	private final int edadInicioMejora = 21;
+	private boolean estancado;
 
 	public JFrameCarrera() {
 		setTitle("NBA Career Simulator - Carrera");
@@ -42,6 +60,8 @@ public final class JFrameCarrera extends JFrame {
 		setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
 		setContentPane(crearPanelPrincipal());
+		panelResumen.actualizarFicha(edadActual, equipoActual, ovrActual);
+		panelAtributos.actualizarOvr(ovrActual);
 	}
 	
 	public JFrameCarrera(String nombreJugador) {
@@ -68,8 +88,10 @@ public final class JFrameCarrera extends JFrame {
 
 		panelResumen = new JPanelResumenCarrera();
 		panelCentral.add(panelResumen, "resumen");
-		panelCentral.add(new JPanelAtributos(), "atributos");
-		panelCentral.add(new JPanelHistorial(), "historial");
+		panelAtributos = new JPanelAtributos();
+		panelCentral.add(panelAtributos, "atributos");
+		panelHistorial = new JPanelHistorial();
+		panelCentral.add(panelHistorial, "historial");
 
 		panelPrincipal.add(panelCentral, BorderLayout.CENTER);
 
@@ -127,8 +149,30 @@ public final class JFrameCarrera extends JFrame {
 		btnAvanzar.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
 		btnAvanzar.addActionListener(e -> {
-			JDialogProgreso dialogo = new JDialogProgreso(this);
+			int añoInicio = 2026 + temporadas.size();
+			Temporada temporada = new Temporada(añoInicio, equipoActual, edadActual, ovrActual);
+
+			JDialogProgreso dialogo = new JDialogProgreso(this, temporada);
 			dialogo.setVisible(true);
+
+			if (!dialogo.isCompletada()) return;
+
+			estancado = simulador.calcularEstancamiento(edadActual, edadInicioMejora, estancado);
+			ovrActual = simulador.evolucionarOvr(ovrActual, potencial, edadActual, edadInicioMejora, estancado, temporada.getMinutosTotales());
+
+			temporada.setOvrFinal(ovrActual);
+			temporadas.add(temporada);
+			panelHistorial.añadirTemporada(temporada);
+			edadActual++;
+			
+			panelResumen.actualizarFicha(edadActual, equipoActual, ovrActual);
+			panelResumen.mostrarTemporada(temporada);
+			panelAtributos.actualizarOvr(ovrActual);
+
+			if (dialogo.isVerResultado()) {
+				JDialogResultadoTemporada resultado = new JDialogResultadoTemporada(this, temporada);
+				resultado.setVisible(true);
+			}
 		});
 
 		return btnAvanzar;

@@ -22,6 +22,7 @@ import javax.swing.SwingUtilities;
 
 import domain.ResultadoPartido;
 import domain.SimuladorCarrera;
+import domain.Temporada;
 
 public final class JDialogProgreso extends JDialog {
 
@@ -30,25 +31,20 @@ public final class JDialogProgreso extends JDialog {
 	private static final Color COLOR_FONDO = new Color(18, 30, 48);
 	private static final Color COLOR_DORADO = new Color(220, 170, 75);
 	
-	private JFrame ventanaCarrera;
 	private JLabel lblEstado;
 	private JProgressBar barraProgreso;
 	private JButton btnVerResultado;
 	private transient Thread hiloTemporada;
-	private int partidosJugados;
-	private int puntosTotales;
-	private int minutosTotales;
-	private int rebotesTotales;
-	private int asistenciasTotales;
-	private int robosTotales;
-	private int taponesTotales;
+	private final Temporada temporada;
+	private boolean completada;
+	private boolean verResultado;
 
-	public JDialogProgreso(JFrame ventanaPadre) {
+	public JDialogProgreso(JFrame ventanaPadre, Temporada temporada) {
 		
 		// //IAG (herramienta: ChatGPT/Codex) Lo hemos usado para la elección del diálogo modal que impide usar la ventana de carrera hasta cerrar este diálogo.
 		super(ventanaPadre, "Progreso de temporada", true);
-		ventanaCarrera = ventanaPadre;
-
+		this.temporada = temporada;
+		
 		setSize(560, 350);
 		setResizable(false);
 		setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
@@ -81,7 +77,7 @@ public final class JDialogProgreso extends JDialog {
 		lblTitulo.setFont(new Font("Arial", Font.BOLD, 22));
 		lblTitulo.setForeground(Color.WHITE);
 
-		JLabel lblTemporada = new JLabel("Temporada 2030/31");
+		JLabel lblTemporada = new JLabel("Temporada " + temporada.getNombreTemporada());
 		lblTemporada.setFont(new Font("Arial", Font.PLAIN, 16));
 		lblTemporada.setForeground(COLOR_DORADO);
 
@@ -122,7 +118,7 @@ public final class JDialogProgreso extends JDialog {
 		JPanel panelInferior = new JPanel(new BorderLayout(0, 12));
 		panelInferior.setOpaque(false);
 
-		JLabel lblAviso = new JLabel("Simulación de prueba con un jugador de 76 de OVR");
+		JLabel lblAviso = new JLabel("Edad: " + temporada.getEdadInicial() + " años - OVR: " + Math.round(temporada.getOvrInicial()));
 		lblAviso.setFont(new Font("Arial", Font.PLAIN, 12));
 		lblAviso.setForeground(Color.LIGHT_GRAY);
 
@@ -147,9 +143,8 @@ public final class JDialogProgreso extends JDialog {
 		btnVerResultado.setBorder(BorderFactory.createEmptyBorder(10, 18, 10, 18));
 
 		btnVerResultado.addActionListener(e -> {
-			JDialogResultadoTemporada resultado = new JDialogResultadoTemporada(ventanaCarrera, partidosJugados, puntosTotales, minutosTotales, rebotesTotales, asistenciasTotales, robosTotales, taponesTotales);
+			verResultado = true;
 			dispose();
-			resultado.setVisible(true);
 		});
 		
 		panelBotones.add(btnVolver);
@@ -165,7 +160,7 @@ public final class JDialogProgreso extends JDialog {
 	
 	private void iniciarTemporada() {
 		final int totalPartidos = 82;
-		final double ovrPrueba = 76;
+		final double ovrPrueba = temporada.getOvrInicial();
 		final String posicionPrueba = "Base";
 		final int rebotePrueba = 55;
 		final int pasePrueba = 82;
@@ -188,20 +183,13 @@ public final class JDialogProgreso extends JDialog {
 					SwingUtilities.invokeLater(() -> {
 						if (!isDisplayable()) return;
 
-						if (partido.getMinutos() > 0) {
-							partidosJugados++;
-							puntosTotales += partido.getPuntos();
-							minutosTotales += partido.getMinutos();
-							rebotesTotales += partido.getRebotes();
-							asistenciasTotales += partido.getAsistencias();
-							robosTotales += partido.getRobos();
-							taponesTotales += partido.getTapones();
-						}
+						temporada.registrarPartido(partido);
 						
 						barraProgreso.setValue(numeroPartido  * 100 / totalPartidos);
 						lblEstado.setText(resumen);
 
 						if (numeroPartido  == totalPartidos) {
+							completada = true;
 							btnVerResultado.setEnabled(true);
 						}
 					});
@@ -213,4 +201,13 @@ public final class JDialogProgreso extends JDialog {
 
 		hiloTemporada.start();
 	}
+	
+	public boolean isCompletada() {
+		return completada;
+	}
+	
+	public boolean isVerResultado() {
+		return verResultado;
+	}
+	
 }
