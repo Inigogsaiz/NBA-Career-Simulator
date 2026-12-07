@@ -4,7 +4,7 @@ import java.util.Random;
 
 public class SimuladorCarrera {
 	// IAG (herramienta: ChatGPT)
-	// He pedido ayuda para diseñar e implementar el algoritmo que calcula cómo cambia
+	// Hemos pedido ayuda para diseñar e implementar el algoritmo que calcula cómo cambia
 	// la media del jugador cada temporada según la edad, el potencial y los minutos jugados.
 	
 	private final Random r;
@@ -65,6 +65,43 @@ public class SimuladorCarrera {
 		return Math.max(1.0, Math.min(potencial, ovr + cambio));
 	}
 
+	// IAG (herramienta: ChatGPT)
+	// Hemos pedido ayuda para elegir las probabilidades y el cálculo de minutos y puntos.
+	
+	public ResultadoPartido simularPartido(double ovr, int partidosDeBajaPendientes) {
+		if (partidosDeBajaPendientes > 0) {
+			return new ResultadoPartido(0, 0, partidosDeBajaPendientes - 1);
+		}
+
+		// Participación
+		double probabilidadJugar = 50 + (ovr - 60) * 1.5;
+		probabilidadJugar = Math.max(5, Math.min(99, probabilidadJugar));
+
+		if (r.nextDouble() * 100 >= probabilidadJugar) {
+			return new ResultadoPartido(0, 0, 0);
+		}
+
+		// Minutos
+		double minutosHabituales = 8 + (ovr - 60) * 0.8;
+		minutosHabituales = Math.max(4, Math.min(36, minutosHabituales));
+
+		int minutos = (int) Math.round(minutosHabituales + variacion(5));
+		minutos = Math.max(1, minutos);
+
+		// Puntos
+		double puntosPorMinuto = 0.35 + (ovr - 60) * 0.012;
+		puntosPorMinuto = Math.max(0.20, Math.min(0.85, puntosPorMinuto));
+
+		int puntos = 0;
+		for (int i = 0; i < minutos; i++) {
+			if (r.nextDouble() < puntosPorMinuto / 2) {
+				puntos += 1 + r.nextInt(3);
+			}
+		}
+
+		return new ResultadoPartido(minutos, puntos, 0);
+	}
+	
 	private double variacion(double amplitud) {
 		return (r.nextDouble() - r.nextDouble()) * amplitud;
 	}
