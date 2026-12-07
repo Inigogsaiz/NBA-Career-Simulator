@@ -17,6 +17,25 @@ public class SimuladorCarrera {
 		r = new Random(semilla);
 	}
 
+	public int calcularPotencial(double ovrInicial) {
+		int tirada = r.nextInt(100);
+		int margen;
+
+		if (tirada < 25) {
+			margen = r.nextInt(4);
+		} else if (tirada < 90) {
+			margen = 4 + r.nextInt(12);
+		} else {
+			margen = 16 + r.nextInt(10);
+		}
+
+		return Math.min(99, (int) Math.ceil(ovrInicial) + margen);
+	}
+
+	public int calcularEdadInicioMejora(int edadActual) {
+		return edadActual + r.nextInt(6);
+	}
+	
 	public boolean calcularEstancamiento(int edad, int edadDespegue, boolean estancado) {
 		boolean mejorEtapa = edad >= edadDespegue && edad < edadDespegue + 4;
 

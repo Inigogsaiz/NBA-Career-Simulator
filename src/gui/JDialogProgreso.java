@@ -35,9 +35,10 @@ public final class JDialogProgreso extends JDialog {
 	private JProgressBar barraProgreso;
 	private JButton btnVerResultado;
 	private transient Thread hiloTemporada;
-	private final Temporada temporada;
+	private transient final Temporada temporada;
 	private boolean completada;
 	private boolean verResultado;
+	private JButton btnVolver;
 
 	public JDialogProgreso(JFrame ventanaPadre, Temporada temporada) {
 		
@@ -92,7 +93,7 @@ public final class JDialogProgreso extends JDialog {
 		panelProgreso.setLayout(new BoxLayout(panelProgreso, BoxLayout.Y_AXIS));
 		panelProgreso.setOpaque(false);
 
-		lblEstado = new JLabel("Preparando la temporada de ejemplo...");
+		lblEstado = new JLabel("Preparando la temporada...");
 		lblEstado.setFont(new Font("Arial", Font.PLAIN, 14));
 		lblEstado.setForeground(Color.LIGHT_GRAY);
 		lblEstado.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -125,7 +126,7 @@ public final class JDialogProgreso extends JDialog {
 		JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
 		panelBotones.setOpaque(false);
 
-		JButton btnVolver = new JButton("VOLVER");
+		btnVolver = new JButton("CANCELAR");
 		btnVolver.setFont(new Font("Arial", Font.BOLD, 14));
 		btnVolver.setBackground(COLOR_DORADO);
 		btnVolver.setForeground(COLOR_FONDO);
@@ -188,8 +189,10 @@ public final class JDialogProgreso extends JDialog {
 						barraProgreso.setValue(numeroPartido  * 100 / totalPartidos);
 						lblEstado.setText(resumen);
 
-						if (numeroPartido  == totalPartidos) {
+						if (numeroPartido == totalPartidos) {
 							completada = true;
+							lblEstado.setText("Temporada completada. Has jugado " + temporada.getPartidosJugados() + " de " + totalPartidos + " partidos.");
+							btnVolver.setText("GUARDAR Y VOLVER");
 							btnVerResultado.setEnabled(true);
 						}
 					});

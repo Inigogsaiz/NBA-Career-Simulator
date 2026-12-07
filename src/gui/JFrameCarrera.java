@@ -43,16 +43,15 @@ public final class JFrameCarrera extends JFrame {
 	private JPanelAtributos panelAtributos;
 	private JPanelHistorial panelHistorial;
 	
-	private final List<Temporada> temporadas = new ArrayList<>();
-	// Datos de prueba hasta conectar el Draft
-	private String equipoActual = "Celtics";
+	private transient final List<Temporada> temporadas = new ArrayList<>();
+	private String equipoActual;
 	private double ovrActual = 76;
-	private final SimuladorCarrera simulador = new SimuladorCarrera();
+	private transient final SimuladorCarrera simulador = new SimuladorCarrera();
 	private int edadActual = 19;
-	private int potencial = 88;
-	private int edadInicioMejora = 21;
+	private int potencial;
+	private int edadInicioMejora;
 	private boolean estancado;
-	private GestorDB gestorDB;
+	private transient GestorDB gestorDB;
 	private int idPartida;
 
 	private JFrameCarrera() {
@@ -69,18 +68,26 @@ public final class JFrameCarrera extends JFrame {
 		setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
 		setContentPane(crearPanelPrincipal());
-		panelResumen.actualizarFicha(edadActual, equipoActual, ovrActual);
 		panelAtributos.actualizarOvr(ovrActual);
 	}
 	
 	public JFrameCarrera(String nombreJugador) throws IOException, ClassNotFoundException, SQLException {
+		// Equipo de prueba hasta que el Draft pase el equipo seleccionado
+		this(nombreJugador, "Celtics");
+	}
+	
+	public JFrameCarrera(String nombreJugador, String equipoDraft) throws IOException, ClassNotFoundException, SQLException {
 		this();
+		equipoActual = equipoDraft;
+		potencial = simulador.calcularPotencial(ovrActual);
+		edadInicioMejora = simulador.calcularEdadInicioMejora(edadActual);
 
 		gestorDB = new GestorDB();
 		gestorDB.crearBBDD();
 		idPartida = gestorDB.insertarPartida(nombreJugador, equipoActual, edadActual, ovrActual, potencial, edadInicioMejora, estancado);
 
 		panelResumen.mostrarNombreJugador(nombreJugador);
+		panelResumen.actualizarFicha(edadActual, equipoActual, ovrActual);
 	}
 	
 	public JFrameCarrera(GestorDB gestorDB, Partida partida, List<Temporada> historial) {
@@ -193,7 +200,12 @@ public final class JFrameCarrera extends JFrame {
 		btnAvanzar.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
 		btnAvanzar.addActionListener(e -> {
-			int añoInicio = 2026 + temporadas.size();
+			int añoInicio = 2026;
+
+			if (!temporadas.isEmpty()) {
+				Temporada ultimaTemporada = temporadas.get(temporadas.size() - 1);
+				añoInicio = ultimaTemporada.getAñoInicio() + 1;
+			}
 			Temporada temporada = new Temporada(añoInicio, equipoActual, edadActual, ovrActual);
 
 			JDialogProgreso dialogo = new JDialogProgreso(this, temporada);
@@ -206,34 +218,49 @@ public final class JFrameCarrera extends JFrame {
 					edadInicioMejora, nuevoEstancado, temporada.getMinutosTotales());
 
 			temporada.setOvrFinal(nuevoOvr);
-
-			try {
-				gestorDB.guardarTemporada(idPartida, temporada, nuevoEstancado);
-			} catch (SQLException ex) {
-				JOptionPane.showMessageDialog(this,
-						"No se ha podido guardar la temporada: " + ex.getMessage(),
-						"Error al guardar", JOptionPane.ERROR_MESSAGE);
-				return;
-			}
-
-			estancado = nuevoEstancado;
-			ovrActual = nuevoOvr;
-			edadActual++;
-
-			temporadas.add(temporada);
-			panelHistorial.añadirTemporada(temporada);
+			guardarTemporadaEnSegundoPlano(temporada, nuevoEstancado, dialogo.isVerResultado());
 			
-			panelResumen.actualizarFicha(edadActual, equipoActual, ovrActual);
-			panelResumen.mostrarTemporada(temporada);
-			panelAtributos.actualizarOvr(ovrActual);
-
-			if (dialogo.isVerResultado()) {
-				JDialogResultadoTemporada resultado = new JDialogResultadoTemporada(this, temporada);
-				resultado.setVisible(true);
-			}
 		});
 
 		return btnAvanzar;
+	}
+	
+	private void guardarTemporadaEnSegundoPlano(Temporada temporada, boolean nuevoEstancado, boolean verResultado) {
+		JDialog dialogoEspera = crearDialogoEspera("Guardar temporada", "Guardando la temporada...");
+
+		Thread hiloGuardado = new Thread(() -> {
+			try {
+				gestorDB.guardarTemporada(idPartida, temporada, nuevoEstancado);
+
+				SwingUtilities.invokeLater(() -> {
+					estancado = nuevoEstancado;
+					ovrActual = temporada.getOvrFinal();
+					edadActual++;
+
+					temporadas.add(temporada);
+					panelHistorial.añadirTemporada(temporada);
+					panelResumen.actualizarFicha(edadActual, equipoActual, ovrActual);
+					panelResumen.mostrarTemporada(temporada);
+					panelAtributos.actualizarOvr(ovrActual);
+
+					dialogoEspera.dispose();
+
+					if (verResultado) {
+						JDialogResultadoTemporada resultado = new JDialogResultadoTemporada(this, temporada);
+						resultado.setVisible(true);
+					}
+				});
+			} catch (SQLException e) {
+				SwingUtilities.invokeLater(() -> {
+					dialogoEspera.dispose();
+					JOptionPane.showMessageDialog(this, "No se ha podido guardar la temporada: " + e.getMessage(),
+							"Error al guardar", JOptionPane.ERROR_MESSAGE);
+				});
+			}
+		}, "Guardar-temporada");
+
+		hiloGuardado.start();
+		dialogoEspera.setVisible(true);
 	}
 	
 	private JButton crearBotonConfiguracion() {
@@ -306,15 +333,21 @@ public final class JFrameCarrera extends JFrame {
 		return btnBorrar;
 	}
 	
-	private void borrarPartidaActual() {
-		JDialog dialogo = new JDialog(this, "Borrar partida", true);
+	private JDialog crearDialogoEspera(String titulo, String mensaje) {
+		JDialog dialogo = new JDialog(this, titulo, true);
 		dialogo.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
 
-		JLabel lblMensaje = new JLabel("Borrando la partida...");
+		JLabel lblMensaje = new JLabel(mensaje);
 		lblMensaje.setBorder(BorderFactory.createEmptyBorder(20, 35, 20, 35));
 		dialogo.add(lblMensaje);
 		dialogo.pack();
 		dialogo.setLocationRelativeTo(this);
+
+		return dialogo;
+	}
+	
+	private void borrarPartidaActual() {
+		JDialog dialogo = crearDialogoEspera("Borrar partida", "Borrando la partida...");
 
 		Thread hiloBorrado = new Thread(() -> {
 			try {
