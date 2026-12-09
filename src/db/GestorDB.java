@@ -67,7 +67,7 @@ public class GestorDB {
 
 		String sqlTemporada = "CREATE TABLE IF NOT EXISTS Temporada ("
 				+ "id_partida INTEGER NOT NULL, "
-				+ "año_inicio INTEGER NOT NULL, "
+				+ "anio_inicio INTEGER NOT NULL, "
 				+ "equipo TEXT NOT NULL, "
 				+ "edad_inicial INTEGER NOT NULL, "
 				+ "ovr_inicial REAL NOT NULL, "
@@ -79,7 +79,7 @@ public class GestorDB {
 				+ "asistencias_totales INTEGER NOT NULL, "
 				+ "robos_totales INTEGER NOT NULL, "
 				+ "tapones_totales INTEGER NOT NULL, "
-				+ "PRIMARY KEY (id_partida, año_inicio), "
+				+ "PRIMARY KEY (id_partida, anio_inicio), "
 				+ "FOREIGN KEY (id_partida) REFERENCES Partida(id))";
 		
 		String sqlContrato = "CREATE TABLE IF NOT EXISTS Contrato ("
@@ -98,7 +98,7 @@ public class GestorDB {
 		String sqlEvento = "CREATE TABLE IF NOT EXISTS Evento ("
 				+ "id INTEGER PRIMARY KEY AUTOINCREMENT, "
 				+ "id_partida INTEGER NOT NULL, "
-				+ "año_inicio INTEGER NOT NULL, "
+				+ "anio_inicio INTEGER NOT NULL, "
 				+ "tipo TEXT NOT NULL, "
 				+ "titulo TEXT NOT NULL, "
 				+ "descripcion TEXT NOT NULL, "
@@ -109,7 +109,7 @@ public class GestorDB {
 		String sqlTraspaso = "CREATE TABLE IF NOT EXISTS Traspaso ("
 				+ "id INTEGER PRIMARY KEY AUTOINCREMENT, "
 				+ "id_partida INTEGER NOT NULL, "
-				+ "año_inicio INTEGER NOT NULL, "
+				+ "anio_inicio INTEGER NOT NULL, "
 				+ "equipo_anterior TEXT NOT NULL, "
 				+ "equipo_nuevo TEXT NOT NULL, "
 				+ "detalles TEXT NOT NULL, "
@@ -117,7 +117,7 @@ public class GestorDB {
 
 		String sqlRetirada = "CREATE TABLE IF NOT EXISTS Retirada ("
 				+ "id_partida INTEGER PRIMARY KEY, "
-				+ "año_retirada INTEGER NOT NULL, "
+				+ "anio_retirada INTEGER NOT NULL, "
 				+ "edad_retirada INTEGER NOT NULL, "
 				+ "tipo_retirada TEXT NOT NULL, "
 				+ "resumen_carrera TEXT NOT NULL, "
@@ -189,7 +189,7 @@ public class GestorDB {
 	
 	public void guardarTemporada(int idPartida, Temporada temporada, boolean estancado) throws SQLException {
 		String sqlTemporada = "INSERT INTO Temporada "
-				+ "(id_partida, año_inicio, equipo, edad_inicial, ovr_inicial, ovr_final, "
+				+ "(id_partida, anio_inicio, equipo, edad_inicial, ovr_inicial, ovr_final, "
 				+ "partidos_jugados, minutos_totales, puntos_totales, rebotes_totales, "
 				+ "asistencias_totales, robos_totales, tapones_totales) "
 				+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
@@ -204,7 +204,7 @@ public class GestorDB {
 					PreparedStatement actualizar = conexion.prepareStatement(sqlPartida)) {
 
 				insertar.setInt(1, idPartida);
-				insertar.setInt(2, temporada.getAñoInicio());
+				insertar.setInt(2, temporada.getAnioInicio());
 				insertar.setString(3, temporada.getEquipo());
 				insertar.setInt(4, temporada.getEdadInicial());
 				insertar.setDouble(5, temporada.getOvrInicial());
@@ -288,10 +288,10 @@ public class GestorDB {
 	public List<Temporada> obtenerTemporadas(int idPartida) throws SQLException {
 		List<Temporada> temporadas = new ArrayList<>();
 
-		String sql = "SELECT año_inicio, equipo, edad_inicial, ovr_inicial, ovr_final, "
+		String sql = "SELECT anio_inicio, equipo, edad_inicial, ovr_inicial, ovr_final, "
 				+ "partidos_jugados, minutos_totales, puntos_totales, rebotes_totales, "
 				+ "asistencias_totales, robos_totales, tapones_totales "
-				+ "FROM Temporada WHERE id_partida = ? ORDER BY año_inicio";
+				+ "FROM Temporada WHERE id_partida = ? ORDER BY anio_inicio";
 
 		try (Connection conexion = abrirConexion();
 				PreparedStatement sentencia = conexion.prepareStatement(sql)) {
@@ -301,7 +301,7 @@ public class GestorDB {
 			try (ResultSet resultado = sentencia.executeQuery()) {
 				while (resultado.next()) {
 					Temporada temporada = new Temporada(
-							resultado.getInt("año_inicio"),
+							resultado.getInt("anio_inicio"),
 							resultado.getString("equipo"),
 							resultado.getInt("edad_inicial"),
 							resultado.getDouble("ovr_inicial"),
@@ -332,19 +332,41 @@ public class GestorDB {
 				ResultSet resultado = sentencia.executeQuery()) {
 
 			if (resultado.next()) {
-				return new Partida(
-						resultado.getInt("id"),
-						resultado.getString("nombre_jugador"),
-						resultado.getString("equipo_actual"),
-						resultado.getInt("edad_actual"),
-						resultado.getDouble("ovr_actual"),
-						resultado.getInt("potencial"),
-						resultado.getInt("edad_inicio_mejora"),
-						resultado.getBoolean("estancado"));
+				return leerPartida(resultado);
 			}
 		}
 
 		return null;
+	}
+	
+	public List<Partida> obtenerPartidas() throws SQLException {
+		List<Partida> partidas = new ArrayList<>();
+		String sql = "SELECT id, nombre_jugador, equipo_actual, edad_actual, ovr_actual, "
+				+ "potencial, edad_inicio_mejora, estancado "
+				+ "FROM Partida ORDER BY id DESC";
+
+		try (Connection conexion = abrirConexion();
+				PreparedStatement sentencia = conexion.prepareStatement(sql);
+				ResultSet resultado = sentencia.executeQuery()) {
+
+			while (resultado.next()) {
+				partidas.add(leerPartida(resultado));
+			}
+		}
+
+		return partidas;
+	}
+
+	private Partida leerPartida(ResultSet resultado) throws SQLException {
+		return new Partida(
+				resultado.getInt("id"),
+				resultado.getString("nombre_jugador"),
+				resultado.getString("equipo_actual"),
+				resultado.getInt("edad_actual"),
+				resultado.getDouble("ovr_actual"),
+				resultado.getInt("potencial"),
+				resultado.getInt("edad_inicio_mejora"),
+				resultado.getBoolean("estancado"));
 	}
 	
 	public Contrato insertarContrato(Contrato contrato) throws SQLException {
@@ -441,7 +463,7 @@ public class GestorDB {
 
 	public Evento guardarEvento(Evento evento, double nuevoOvr) throws SQLException {
 		String sqlEvento = "INSERT INTO Evento "
-				+ "(id_partida, año_inicio, tipo, titulo, descripcion, decision, impacto_ovr) "
+				+ "(id_partida, anio_inicio, tipo, titulo, descripcion, decision, impacto_ovr) "
 				+ "VALUES (?, ?, ?, ?, ?, ?, ?)";
 		String sqlPartida = "UPDATE Partida SET ovr_actual = ? WHERE id = ?";
 
@@ -452,7 +474,7 @@ public class GestorDB {
 					PreparedStatement actualizar = conexion.prepareStatement(sqlPartida)) {
 
 				insertar.setInt(1, evento.getIdPartida());
-				insertar.setInt(2, evento.getAñoInicio());
+				insertar.setInt(2, evento.getAnioInicio());
 				insertar.setString(3, evento.getTipo());
 				insertar.setString(4, evento.getTitulo());
 				insertar.setString(5, evento.getDescripcion());
@@ -481,7 +503,7 @@ public class GestorDB {
 
 	public List<Evento> obtenerEventos(int idPartida) throws SQLException {
 		List<Evento> eventos = new ArrayList<>();
-		String sql = "SELECT id, id_partida, año_inicio, tipo, titulo, descripcion, decision, impacto_ovr "
+		String sql = "SELECT id, id_partida, anio_inicio, tipo, titulo, descripcion, decision, impacto_ovr "
 				+ "FROM Evento WHERE id_partida = ? ORDER BY id DESC";
 
 		try (Connection conexion = abrirConexion();
@@ -494,7 +516,7 @@ public class GestorDB {
 					eventos.add(new Evento(
 							rs.getInt("id"),
 							rs.getInt("id_partida"),
-							rs.getInt("año_inicio"),
+							rs.getInt("anio_inicio"),
 							rs.getString("tipo"),
 							rs.getString("titulo"),
 							rs.getString("descripcion"),
@@ -509,7 +531,7 @@ public class GestorDB {
 
 	public Traspaso registrarTraspaso(Traspaso traspaso) throws SQLException {
 		String sqlInsertar = "INSERT INTO Traspaso "
-				+ "(id_partida, año_inicio, equipo_anterior, equipo_nuevo, detalles) "
+				+ "(id_partida, anio_inicio, equipo_anterior, equipo_nuevo, detalles) "
 				+ "VALUES (?, ?, ?, ?, ?)";
 		String sqlActualizarPartida = "UPDATE Partida SET equipo_actual = ? WHERE id = ?";
 		String sqlActualizarContrato = "UPDATE Contrato SET equipo = ? WHERE id_partida = ? AND activo = 1";
@@ -522,7 +544,7 @@ public class GestorDB {
 					PreparedStatement actualizarContrato = conexion.prepareStatement(sqlActualizarContrato)) {
 
 				insertar.setInt(1, traspaso.getIdPartida());
-				insertar.setInt(2, traspaso.getAñoInicio());
+				insertar.setInt(2, traspaso.getAnioInicio());
 				insertar.setString(3, traspaso.getEquipoAnterior());
 				insertar.setString(4, traspaso.getEquipoNuevo());
 				insertar.setString(5, traspaso.getDetalles());
@@ -553,7 +575,7 @@ public class GestorDB {
 
 	public List<Traspaso> obtenerTraspasos(int idPartida) throws SQLException {
 		List<Traspaso> traspasos = new ArrayList<>();
-		String sql = "SELECT id, id_partida, año_inicio, equipo_anterior, equipo_nuevo, detalles "
+		String sql = "SELECT id, id_partida, anio_inicio, equipo_anterior, equipo_nuevo, detalles "
 				+ "FROM Traspaso WHERE id_partida = ? ORDER BY id DESC";
 
 		try (Connection conexion = abrirConexion();
@@ -566,7 +588,7 @@ public class GestorDB {
 					traspasos.add(new Traspaso(
 							rs.getInt("id"),
 							rs.getInt("id_partida"),
-							rs.getInt("año_inicio"),
+							rs.getInt("anio_inicio"),
 							rs.getString("equipo_anterior"),
 							rs.getString("equipo_nuevo"),
 							rs.getString("detalles")));
@@ -579,7 +601,7 @@ public class GestorDB {
 
 	public void guardarRetirada(Retirada retirada) throws SQLException {
 		String sqlRetirada = "INSERT OR REPLACE INTO Retirada "
-				+ "(id_partida, año_retirada, edad_retirada, tipo_retirada, resumen_carrera, estadisticas) "
+				+ "(id_partida, anio_retirada, edad_retirada, tipo_retirada, resumen_carrera, estadisticas) "
 				+ "VALUES (?, ?, ?, ?, ?, ?)";
 		String sqlDesactivarContratos = "UPDATE Contrato SET activo = 0 WHERE id_partida = ? AND activo = 1";
 
@@ -590,7 +612,7 @@ public class GestorDB {
 					PreparedStatement desactivar = conexion.prepareStatement(sqlDesactivarContratos)) {
 
 				insertar.setInt(1, retirada.getIdPartida());
-				insertar.setInt(2, retirada.getAñoRetirada());
+				insertar.setInt(2, retirada.getAnioRetirada());
 				insertar.setInt(3, retirada.getEdadRetirada());
 				insertar.setString(4, retirada.getTipoRetirada());
 				insertar.setString(5, retirada.getResumenCarrera());
@@ -609,7 +631,7 @@ public class GestorDB {
 	}
 
 	public Retirada obtenerRetirada(int idPartida) throws SQLException {
-		String sql = "SELECT id_partida, año_retirada, edad_retirada, tipo_retirada, resumen_carrera, estadisticas "
+		String sql = "SELECT id_partida, anio_retirada, edad_retirada, tipo_retirada, resumen_carrera, estadisticas "
 				+ "FROM Retirada WHERE id_partida = ?";
 
 		try (Connection conexion = abrirConexion();
@@ -621,7 +643,7 @@ public class GestorDB {
 				if (rs.next()) {
 					return new Retirada(
 							rs.getInt("id_partida"),
-							rs.getInt("año_retirada"),
+							rs.getInt("anio_retirada"),
 							rs.getInt("edad_retirada"),
 							rs.getString("tipo_retirada"),
 							rs.getString("resumen_carrera"),

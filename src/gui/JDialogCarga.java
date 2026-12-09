@@ -118,17 +118,21 @@ public final class JDialogCarga extends JDialog {
 		panelPrincipal.add(panelContenido, BorderLayout.CENTER);
 		
 		// Botón
-		JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+		JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
 		panelBotones.setOpaque(false);
 
 		JButton btnCancelar = new JButton("CANCELAR");
 		btnCancelar.addActionListener(e -> dispose());
 
 		btnContinuar = new JButton("CONTINUAR");
-		btnContinuar.setFont(new Font("Arial", Font.BOLD, 14));
-		btnContinuar.setBackground(COLOR_DORADO);
-		btnContinuar.setForeground(COLOR_FONDO);
-		btnContinuar.setBorder(BorderFactory.createEmptyBorder(10, 18, 10, 18));
+		for (JButton boton : new JButton[] { btnCancelar, btnContinuar }) {
+			boton.setFont(new Font("Arial", Font.BOLD, 14));
+			boton.setBackground(COLOR_DORADO);
+			boton.setForeground(COLOR_FONDO);
+			boton.setBorder(BorderFactory.createEmptyBorder(10, 18, 10, 18));
+			boton.setFocusPainted(false);
+			boton.setPreferredSize(new Dimension(165, 38));
+		}
 		btnContinuar.setEnabled(false);
 
 		btnContinuar.addActionListener(e -> {

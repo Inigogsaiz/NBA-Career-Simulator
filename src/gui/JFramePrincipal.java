@@ -258,19 +258,19 @@ public final class JFramePrincipal extends JFrame {
 				boolean hayPartida = gestorDB.obtenerUltimaPartida() != null;
 
 				SwingUtilities.invokeLater(() -> {
-					if (!isActive() || cargandoPartida) return;
+					if (!isDisplayable() || cargandoPartida) return;
 
 					btnContinuar.setEnabled(hayPartida);
 
 					if (hayPartida) {
-						btnContinuar.setToolTipText("Abrir la última partida creada");
+						btnContinuar.setToolTipText("Elegir una partida guardada");
 					} else {
 						btnContinuar.setToolTipText("Todavía no hay una partida guardada.");
 					}
 				});
 			} catch (IOException | ClassNotFoundException | SQLException e) {
 				SwingUtilities.invokeLater(() -> {
-					if (!isActive() || cargandoPartida) return;
+					if (!isDisplayable() || cargandoPartida) return;
 
 					btnContinuar.setEnabled(false);
 					btnContinuar.setToolTipText("No se ha podido consultar la partida guardada.");
@@ -282,50 +282,79 @@ public final class JFramePrincipal extends JFrame {
 		hiloConsulta.start();
 	}
 	
+	
+	
 	private void continuarPartida() {
 		cargandoPartida = true;
 		btnContinuar.setEnabled(false);
 
-		Thread hiloCarga = new Thread(() -> {
+		Thread hiloConsulta = new Thread(() -> {
 			try {
 				GestorDB gestorDB = new GestorDB();
 				gestorDB.crearBBDD();
 
-				Partida partida = gestorDB.obtenerUltimaPartida();
+				List<Partida> partidas = gestorDB.obtenerPartidas();
 
-				if (partida == null) {
-					SwingUtilities.invokeLater(() -> {
-						cargandoPartida = false;;
-						if (!isDisplayable()) return;
+				
+				SwingUtilities.invokeLater(() -> {
+					if (!isDisplayable()) return;
 
+					if(partidas.isEmpty()) {
 						JOptionPane.showMessageDialog(this, "Todavía no hay ninguna partida guardada.");
-					});
-					return;
-				}
+						finalizarCargaPartida();
+						return;
+					}
 
+					JDialogPartidasGuardadas dialogo = new JDialogPartidasGuardadas(this, partidas);
+					dialogo.setVisible(true);
+
+					Partida partida = dialogo.getPartidaSeleccionada();
+					if (partida == null) {
+						finalizarCargaPartida();
+						return;
+					}
+
+					cargarPartidaSeleccionada(gestorDB, partida);
+				});
+			} catch (IOException | ClassNotFoundException | SQLException e) {
+				SwingUtilities.invokeLater(() -> mostrarErrorCarga(e));
+			}
+		}, "Consultar-partidas");
+
+		hiloConsulta.start();
+	}
+
+	private void cargarPartidaSeleccionada(GestorDB gestorDB, Partida partida) {
+		Thread hiloCarga = new Thread(() -> {
+			try {
 				List<Temporada> historial = gestorDB.obtenerTemporadas(partida.getId());
 
 				SwingUtilities.invokeLater(() -> {
-					cargandoPartida = false;;
 					if (!isDisplayable()) return;
 
 					JFrameCarrera ventana = new JFrameCarrera(gestorDB, partida, historial);
 					ventana.setVisible(true);
 					dispose();
 				});
-
-			} catch (IOException | ClassNotFoundException | SQLException e) {
-				SwingUtilities.invokeLater(() -> {
-					cargandoPartida = false;;
-					if (!isDisplayable()) return;
-
-					JOptionPane.showMessageDialog(this, "No se ha podido cargar la partida: " + e.getMessage(),
-							"Error al continuar", JOptionPane.ERROR_MESSAGE);
-				});
+			} catch (SQLException e) {
+				SwingUtilities.invokeLater(() -> mostrarErrorCarga(e));
 			}
 		}, "Cargar-partida");
 
 		hiloCarga.start();
+	}
+
+	private void mostrarErrorCarga(Exception e) {
+		if (!isDisplayable()) return;
+
+		JOptionPane.showMessageDialog(this, "No se ha podido cargar la partida: " + e.getMessage(),
+				"Error al continuar", JOptionPane.ERROR_MESSAGE);
+		finalizarCargaPartida();
+	}
+
+	private void finalizarCargaPartida() {
+		cargandoPartida = false;
+		actualizarBotonContinuar();
 	}
 	
 }

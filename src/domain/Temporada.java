@@ -2,7 +2,7 @@ package domain;
 
 public class Temporada {
 
-	private final int añoInicio;
+	private final int anioInicio;
 	private final String equipo;
 	private final double ovrInicial;
 	private final int edadInicial;
@@ -16,19 +16,19 @@ public class Temporada {
 	private int robosTotales;
 	private int taponesTotales;
 
-	public Temporada(int añoInicio, String equipo, int edadInicial, double ovrInicial) {
-		this.añoInicio = añoInicio;
+	public Temporada(int anioInicio, String equipo, int edadInicial, double ovrInicial) {
+		this.anioInicio = anioInicio;
 		this.equipo = equipo;
 		this.edadInicial = edadInicial;
 		this.ovrInicial = ovrInicial;
 		this.ovrFinal = ovrInicial;
 	}
 	
-	public Temporada(int añoInicio, String equipo, int edadInicial, double ovrInicial,
+	public Temporada(int anioInicio, String equipo, int edadInicial, double ovrInicial,
 			double ovrFinal, int partidosJugados, int minutosTotales, int puntosTotales,
 			int rebotesTotales, int asistenciasTotales, int robosTotales, int taponesTotales) {
 
-		this(añoInicio, equipo, edadInicial, ovrInicial);
+		this(anioInicio, equipo, edadInicial, ovrInicial);
 		this.ovrFinal = ovrFinal;
 		this.partidosJugados = partidosJugados;
 		this.minutosTotales = minutosTotales;
@@ -51,12 +51,12 @@ public class Temporada {
 		taponesTotales += partido.getTapones();
 	}
 	
-	public int getAñoInicio() {
-		return añoInicio;
+	public int getAnioInicio() {
+		return anioInicio;
 	}
 
 	public String getNombreTemporada() {
-		return añoInicio + "/" + String.valueOf(añoInicio + 1).substring(2);
+		return anioInicio + "/" + String.valueOf(anioInicio + 1).substring(2);
 	}
 
 	public String getEquipo() {

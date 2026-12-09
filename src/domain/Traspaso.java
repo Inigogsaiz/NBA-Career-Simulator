@@ -9,26 +9,26 @@ public class Traspaso {
 
 	private int id;
 	private int idPartida;
-	private int añoInicio;
+	private int anioInicio;
 	private String equipoAnterior;
 	private String equipoNuevo;
 	private String detalles;
 
-	public Traspaso(int id, int idPartida, int añoInicio, String equipoAnterior,
+	public Traspaso(int id, int idPartida, int anioInicio, String equipoAnterior,
 			String equipoNuevo, String detalles) {
 		this.id = id;
 		this.idPartida = idPartida;
-		this.añoInicio = añoInicio;
+		this.anioInicio = anioInicio;
 		this.equipoAnterior = equipoAnterior;
 		this.equipoNuevo = equipoNuevo;
 		this.detalles = detalles;
 	}
 
-	public Traspaso(int idPartida, int añoInicio, String equipoAnterior, String equipoNuevo, String detalles) {
-		this(0, idPartida, añoInicio, equipoAnterior, equipoNuevo, detalles);
+	public Traspaso(int idPartida, int anioInicio, String equipoAnterior, String equipoNuevo, String detalles) {
+		this(0, idPartida, anioInicio, equipoAnterior, equipoNuevo, detalles);
 	}
 
-	public static Traspaso generarTraspaso(int idPartida, int añoInicio, String equipoActual,
+	public static Traspaso generarTraspaso(int idPartida, int anioInicio, String equipoActual,
 			double ovrActual, boolean solicitadoPorJugador) {
 		Random random = new Random();
 		List<String> destinos = new ArrayList<>();
@@ -51,7 +51,7 @@ public class Traspaso {
 					+ nuevoEquipo + " para equilibrar el límite salarial.";
 		}
 
-		return new Traspaso(idPartida, añoInicio, equipoActual, nuevoEquipo, motivo);
+		return new Traspaso(idPartida, anioInicio, equipoActual, nuevoEquipo, motivo);
 	}
 
 	public int getId() {
@@ -66,8 +66,8 @@ public class Traspaso {
 		return idPartida;
 	}
 
-	public int getAñoInicio() {
-		return añoInicio;
+	public int getAnioInicio() {
+		return anioInicio;
 	}
 
 	public String getEquipoAnterior() {

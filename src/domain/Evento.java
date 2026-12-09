@@ -6,7 +6,7 @@ public class Evento {
 
 	private int id;
 	private int idPartida;
-	private int añoInicio;
+	private int anioInicio;
 	private String tipo;
 	private String titulo;
 	private String descripcion;
@@ -15,11 +15,11 @@ public class Evento {
 	private String decisionTomada;
 	private double impactoOvrAplicado;
 
-	public Evento(int id, int idPartida, int añoInicio, String tipo, String titulo,
+	public Evento(int id, int idPartida, int anioInicio, String tipo, String titulo,
 			String descripcion, String decisionTomada, double impactoOvrAplicado) {
 		this.id = id;
 		this.idPartida = idPartida;
-		this.añoInicio = añoInicio;
+		this.anioInicio = anioInicio;
 		this.tipo = tipo;
 		this.titulo = titulo;
 		this.descripcion = descripcion;
@@ -29,10 +29,10 @@ public class Evento {
 		this.impactosOvr = new double[0];
 	}
 
-	public Evento(int idPartida, int añoInicio, String tipo, String titulo, String descripcion,
+	public Evento(int idPartida, int anioInicio, String tipo, String titulo, String descripcion,
 			String[] opciones, double[] impactosOvr) {
 		this.idPartida = idPartida;
-		this.añoInicio = añoInicio;
+		this.anioInicio = anioInicio;
 		this.tipo = tipo;
 		this.titulo = titulo;
 		this.descripcion = descripcion;
@@ -42,7 +42,7 @@ public class Evento {
 		this.impactoOvrAplicado = 0.0;
 	}
 
-	public static Evento generarEventoAleatorio(int idPartida, int añoInicio, int edad, double ovr, String equipo) {
+	public static Evento generarEventoAleatorio(int idPartida, int anioInicio, int edad, double ovr, String equipo) {
 		Random random = new Random();
 		int caso = random.nextInt(5);
 
@@ -50,7 +50,7 @@ public class Evento {
 		case 0:
 			return new Evento(
 					idPartida,
-					añoInicio,
+					anioInicio,
 					"ENTRENAMIENTO",
 					"Campus de verano privado",
 					"Una antigua leyenda de la liga te invita a entrenar durante el verano antes de empezar la nueva temporada con " + equipo + ".",
@@ -63,7 +63,7 @@ public class Evento {
 		case 1:
 			return new Evento(
 					idPartida,
-					añoInicio,
+					anioInicio,
 					"VESTUARIO",
 					"Tensión en el vestuario",
 					"Tras una racha irregular en " + equipo + ", el entrenador te pide dar un paso al frente ante los medios y tus compañeros.",
@@ -76,7 +76,7 @@ public class Evento {
 		case 2:
 			return new Evento(
 					idPartida,
-					añoInicio,
+					anioInicio,
 					"LESION",
 					"Molestias en la rodilla",
 					"El cuerpo médico de " + equipo + " detecta sobrecarga muscular. Tienes que decidir cómo afrontar la pretemporada.",
@@ -89,7 +89,7 @@ public class Evento {
 		case 3:
 			return new Evento(
 					idPartida,
-					añoInicio,
+					anioInicio,
 					"PATROCINIO",
 					"Campaña de marca deportiva",
 					"Una marca internacional quiere convertirte en imagen de sus nuevas zapatillas. Exige viajes promocionales y sesiones de rodaje.",
@@ -105,7 +105,7 @@ public class Evento {
 					: "El cuerpo técnico de " + equipo + " confía en ti para ampliar tu repertorio ofensivo esta temporada.";
 			return new Evento(
 					idPartida,
-					añoInicio,
+					anioInicio,
 					"DESARROLLO",
 					"Ajuste táctico de temporada",
 					contexto,
@@ -130,8 +130,8 @@ public class Evento {
 		return idPartida;
 	}
 
-	public int getAñoInicio() {
-		return añoInicio;
+	public int getAnioInicio() {
+		return anioInicio;
 	}
 
 	public String getTipo() {

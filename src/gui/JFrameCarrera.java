@@ -230,13 +230,13 @@ public final class JFrameCarrera extends JFrame {
 		btnAvanzar.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
 		btnAvanzar.addActionListener(e -> {
-			int añoInicio = 2026;
+			int anioInicio = 2026;
 
 			if (!temporadas.isEmpty()) {
 				Temporada ultimaTemporada = temporadas.get(temporadas.size() - 1);
-				añoInicio = ultimaTemporada.getAñoInicio() + 1;
+				anioInicio = ultimaTemporada.getAnioInicio() + 1;
 			}
-			Temporada temporada = new Temporada(añoInicio, equipoActual, edadActual, ovrActual);
+			Temporada temporada = new Temporada(anioInicio, equipoActual, edadActual, ovrActual);
 
 			JDialogProgreso dialogo = new JDialogProgreso(this, temporada);
 			dialogo.setVisible(true);
@@ -430,8 +430,8 @@ public final class JFrameCarrera extends JFrame {
 				Retirada ret = gestorDB.obtenerRetirada(idPartida);
 
 				if (contrato == null && ret == null) {
-					int añoInicio = temporadas.isEmpty() ? 2026 : temporadas.get(temporadas.size() - 1).getAñoInicio() + 1;
-					contrato = Contrato.crearContratoRookie(idPartida, equipoActual, añoInicio);
+					int anioInicio = temporadas.isEmpty() ? 2026 : temporadas.get(temporadas.size() - 1).getAnioInicio() + 1;
+					contrato = Contrato.crearContratoRookie(idPartida, equipoActual, anioInicio);
 					gestorDB.insertarContrato(contrato);
 				}
 
@@ -481,7 +481,7 @@ public final class JFrameCarrera extends JFrame {
 	private void continuarFlujoPostTemporada(Temporada temporada) {
 		// 2. Evento y decisión de carrera (80% probabilidad, o 100% en primera temporada)
 		if (temporadas.size() == 1 || randomCarrera.nextInt(100) < 80) {
-			Evento evento = Evento.generarEventoAleatorio(idPartida, temporada.getAñoInicio(),
+			Evento evento = Evento.generarEventoAleatorio(idPartida, temporada.getAnioInicio(),
 					edadActual, ovrActual, equipoActual);
 			JDialogEventos dialogoEvento = new JDialogEventos(this, evento);
 			dialogoEvento.setVisible(true);
@@ -500,7 +500,7 @@ public final class JFrameCarrera extends JFrame {
 		// 3. Posible traspaso si tiene contrato activo en la NBA
 		if (contratoActual != null && contratoActual.isActivo()
 				&& !Contrato.esEquipoEuropeo(equipoActual) && randomCarrera.nextInt(100) < 20) {
-			Traspaso traspaso = Traspaso.generarTraspaso(idPartida, temporada.getAñoInicio(),
+			Traspaso traspaso = Traspaso.generarTraspaso(idPartida, temporada.getAnioInicio(),
 					equipoActual, ovrActual, false);
 			JDialogTraspaso dialogoTraspaso = new JDialogTraspaso(this, traspaso);
 			dialogoTraspaso.setVisible(true);
@@ -522,7 +522,7 @@ public final class JFrameCarrera extends JFrame {
 
 		if (edadActual >= 35 && randomCarrera.nextInt(100) < 35) {
 			Retirada candidata = Retirada.generarDesdeHistorial(idPartida, nombreJugador, equipoActual,
-					edadActual, ovrActual, temporada.getAñoInicio(), temporadas, false);
+					edadActual, ovrActual, temporada.getAnioInicio(), temporadas, false);
 			JDialogRetirada dialogoRetiro = new JDialogRetirada(this, candidata, true, false);
 			dialogoRetiro.setVisible(true);
 
@@ -535,7 +535,7 @@ public final class JFrameCarrera extends JFrame {
 		// 5. Si el contrato ha expirado, abrir ofertas de agencia libre (NBA y Europa)
 		if (contratoActual == null || !contratoActual.isActivo() || contratoActual.getAniosRestantes() <= 0) {
 			List<Contrato> ofertas = Contrato.generarOfertas(idPartida, equipoActual, ovrActual,
-					edadActual, temporada.getAñoInicio() + 1);
+					edadActual, temporada.getAnioInicio() + 1);
 			JDialogOfertas dialogoOfertas = new JDialogOfertas(this, ofertas, true);
 			dialogoOfertas.setVisible(true);
 
@@ -653,9 +653,9 @@ public final class JFrameCarrera extends JFrame {
 			return;
 		}
 
-		int añoActual = temporadas.isEmpty() ? 2026 : temporadas.get(temporadas.size() - 1).getAñoInicio();
+		int anioActual = temporadas.isEmpty() ? 2026 : temporadas.get(temporadas.size() - 1).getAnioInicio();
 		Retirada candidata = Retirada.generarDesdeHistorial(idPartida, nombreJugador, equipoActual,
-				edadActual, ovrActual, añoActual, temporadas, forzadaPorEdad);
+				edadActual, ovrActual, anioActual, temporadas, forzadaPorEdad);
 
 		JDialogRetirada dialogo = new JDialogRetirada(this, candidata, !forzadaPorEdad, false);
 		dialogo.setVisible(true);
@@ -739,7 +739,7 @@ public final class JFrameCarrera extends JFrame {
 			sbRegistro.append("Sin traspasos todavía.\n");
 		} else {
 			for (Traspaso t : traspasosCarrera) {
-				sbRegistro.append("• [").append(t.getAñoInicio()).append("] ")
+				sbRegistro.append("• [").append(t.getAnioInicio()).append("] ")
 						.append(t.getEquipoAnterior()).append(" -> ").append(t.getEquipoNuevo())
 						.append(": ").append(t.getDetalles()).append("\n");
 			}
@@ -751,7 +751,7 @@ public final class JFrameCarrera extends JFrame {
 		} else {
 			for (Evento ev : eventosCarrera) {
 				String signo = ev.getImpactoOvrAplicado() >= 0 ? "+" : "";
-				sbRegistro.append("• [").append(ev.getAñoInicio()).append("] ").append(ev.getTitulo())
+				sbRegistro.append("• [").append(ev.getAnioInicio()).append("] ").append(ev.getTitulo())
 						.append(" -> ").append(ev.getDecisionTomada())
 						.append(" (").append(signo).append(ev.getImpactoOvrAplicado()).append(" OVR)\n");
 			}
@@ -781,8 +781,8 @@ public final class JFrameCarrera extends JFrame {
 		btnPedirTraspaso.setForeground(Color.WHITE);
 		btnPedirTraspaso.setEnabled(retirada == null && !Contrato.esEquipoEuropeo(equipoActual));
 		btnPedirTraspaso.addActionListener(e -> {
-			int año = temporadas.isEmpty() ? 2026 : temporadas.get(temporadas.size() - 1).getAñoInicio();
-			Traspaso traspaso = Traspaso.generarTraspaso(idPartida, año, equipoActual, ovrActual, true);
+			int anio = temporadas.isEmpty() ? 2026 : temporadas.get(temporadas.size() - 1).getAnioInicio();
+			Traspaso traspaso = Traspaso.generarTraspaso(idPartida, anio, equipoActual, ovrActual, true);
 			dialogo.dispose();
 			JDialogTraspaso dlgTraspaso = new JDialogTraspaso(this, traspaso);
 			dlgTraspaso.setVisible(true);
@@ -802,8 +802,8 @@ public final class JFrameCarrera extends JFrame {
 						"Contrato vigente", JOptionPane.INFORMATION_MESSAGE);
 				return;
 			}
-			int añoSiguiente = temporadas.isEmpty() ? 2026 : temporadas.get(temporadas.size() - 1).getAñoInicio() + 1;
-			List<Contrato> ofertas = Contrato.generarOfertas(idPartida, equipoActual, ovrActual, edadActual, añoSiguiente);
+			int anioSiguiente = temporadas.isEmpty() ? 2026 : temporadas.get(temporadas.size() - 1).getAnioInicio() + 1;
+			List<Contrato> ofertas = Contrato.generarOfertas(idPartida, equipoActual, ovrActual, edadActual, anioSiguiente);
 			dialogo.dispose();
 			JDialogOfertas dlgOfertas = new JDialogOfertas(this, ofertas, false);
 			dlgOfertas.setVisible(true);

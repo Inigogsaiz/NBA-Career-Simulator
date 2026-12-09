@@ -7,16 +7,16 @@ import java.util.Set;
 public class Retirada {
 
 	private int idPartida;
-	private int añoRetirada;
+	private int anioRetirada;
 	private int edadRetirada;
 	private String tipoRetirada;
 	private String resumenCarrera;
 	private String estadisticas;
 
-	public Retirada(int idPartida, int añoRetirada, int edadRetirada,
+	public Retirada(int idPartida, int anioRetirada, int edadRetirada,
 			String tipoRetirada, String resumenCarrera, String estadisticas) {
 		this.idPartida = idPartida;
-		this.añoRetirada = añoRetirada;
+		this.anioRetirada = anioRetirada;
 		this.edadRetirada = edadRetirada;
 		this.tipoRetirada = tipoRetirada;
 		this.resumenCarrera = resumenCarrera;
@@ -24,7 +24,7 @@ public class Retirada {
 	}
 
 	public static Retirada generarDesdeHistorial(int idPartida, String nombreJugador, String equipoActual,
-			int edadActual, double ovrActual, int añoActual, List<Temporada> temporadas, boolean forzadaPorEdad) {
+			int edadActual, double ovrActual, int anioActual, List<Temporada> temporadas, boolean forzadaPorEdad) {
 		int totalTemporadas = temporadas.size();
 		int totalPartidos = 0;
 		int totalPuntos = 0;
@@ -75,15 +75,15 @@ public class Retirada {
 				+ "\nMejor OVR alcanzado: " + Math.round(maxOvr)
 				+ "\nEquipos: " + String.join(", ", equipos);
 
-		return new Retirada(idPartida, añoActual, edadActual, tipo, resumen, stats);
+		return new Retirada(idPartida, anioActual, edadActual, tipo, resumen, stats);
 	}
 
 	public int getIdPartida() {
 		return idPartida;
 	}
 
-	public int getAñoRetirada() {
-		return añoRetirada;
+	public int getAnioRetirada() {
+		return anioRetirada;
 	}
 
 	public int getEdadRetirada() {
