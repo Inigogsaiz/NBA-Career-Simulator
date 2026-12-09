@@ -219,7 +219,7 @@ public final class JFrameCarrera extends JFrame {
 	}
 	
 	private JButton crearBotonAvanzar() {
-		JButton btnAvanzar = new JButton("AVANZAR CARRERA");
+		btnAvanzar = new JButton("AVANZAR CARRERA");
 
 		btnAvanzar.setFont(new Font("Arial", Font.BOLD, 14));
 		btnAvanzar.setBackground(COLOR_DORADO);
