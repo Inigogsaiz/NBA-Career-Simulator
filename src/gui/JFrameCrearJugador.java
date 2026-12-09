@@ -3,6 +3,7 @@ package gui;
 
 import java.awt.*;
 import javax.swing.*;
+import db.CreacionDAO;
 
 public class JFrameCrearJugador extends JFrame {
 
@@ -104,6 +105,16 @@ public class JFrameCrearJugador extends JFrame {
         panelBotones.add(btnCrear);
 
         panelPrincipal.add(panelBotones, BorderLayout.SOUTH);
+        JButton recuperar = new JButton("Recuperar formación");
+        panelBotones.add(recuperar);
+        recuperar.addActionListener(e -> {
+            try {
+                CreacionDAO dao = new CreacionDAO();
+                var perfil = dao.pendiente();
+                if (perfil == null) JOptionPane.showMessageDialog(this, "No hay formación pendiente.");
+                else mostrarFormacion(dao, perfil);
+            } catch (Exception ex) { mostrarError(ex); }
+        });
     }
 
     private void crearJugador() {
@@ -135,38 +146,35 @@ public class JFrameCrearJugador extends JFrame {
             ? "Estados Unidos" : "Europa";
 
 
-		JPanelFormacion panelFormacion = new JPanelFormacion(
-		    nombre,
-		    camino,
-		    () -> {
-		        JDialogDraft dialogo = new JDialogDraft(
-		            this,
-		            nombre,
-		            () -> {
-		                panelPrincipal.removeAll();
-		
-		                JPanelResultadoDraft resultado =
-		                    new JPanelResultadoDraft(nombre);
-		
-		                panelPrincipal.add(
-		                    resultado,
-		                    BorderLayout.CENTER
-		                );
-		
-		                panelPrincipal.revalidate();
-		                panelPrincipal.repaint();
-		            }
-		        );
-		
-		        dialogo.setVisible(true);
-		    }
-		);
-
-
-        	panelPrincipal.removeAll();
-        	panelPrincipal.add(panelFormacion, BorderLayout.CENTER);
-        	panelPrincipal.revalidate();
-        	panelPrincipal.repaint();
+        try {
+            CreacionDAO dao = new CreacionDAO();
+            int id = dao.crear(nombre, nacionalidad, posicion, dorsal, estilo, camino);
+            mostrarFormacion(dao, dao.obtener(id));
+        } catch (Exception ex) { mostrarError(ex); }
     }
-   
+
+    private void mostrarFormacion(CreacionDAO dao, CreacionDAO.Perfil perfil) throws java.sql.SQLException {
+        if (perfil.pick() != null) { mostrarResultado(dao, perfil); return; }
+        JPanelFormacion formacion = new JPanelFormacion(dao, perfil, () -> {
+            JDialogDraft dialogo = new JDialogDraft(this, dao, perfil, () -> {
+                try { mostrarResultado(dao, dao.obtener(perfil.id())); }
+                catch (Exception ex) { mostrarError(ex); }
+            });
+            dialogo.setVisible(true);
+        });
+        cambiarPanel(formacion);
+    }
+    private void mostrarResultado(CreacionDAO dao, CreacionDAO.Perfil perfil) {
+        cambiarPanel(new JPanelResultadoDraft(dao, perfil));
+    }
+    private void cambiarPanel(JPanel panel) {
+        panelPrincipal.removeAll();
+        panelPrincipal.add(panel, BorderLayout.CENTER);
+        panelPrincipal.revalidate();
+        panelPrincipal.repaint();
+    }
+    private void mostrarError(Exception ex) {
+        JOptionPane.showMessageDialog(this, ex.getMessage(), "Error de persistencia", JOptionPane.ERROR_MESSAGE);
+    }
 }
+
