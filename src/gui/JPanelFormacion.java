@@ -3,12 +3,16 @@ package gui;
 
 import java.awt.*;
 import javax.swing.*;
+import db.CreacionDAO;
+import java.sql.SQLException;
 
 public class JPanelFormacion extends JPanel {
 
     private static final long serialVersionUID = 1L;
 
     private int edad = 16;
+    private final CreacionDAO dao;
+    private final int id;
     private String nombreJugador;
     private String camino;
     private Runnable alTerminar;
@@ -19,9 +23,12 @@ public class JPanelFormacion extends JPanel {
     private JTextArea txtHistorial;
     private JButton btnAvanzar;
 
-    public JPanelFormacion(String nombreJugador,
-                           String camino,
-                           Runnable alTerminar) {
+    public JPanelFormacion(CreacionDAO dao, CreacionDAO.Perfil perfil,
+                           Runnable alTerminar) throws SQLException {
+        this.dao = dao;
+        this.id = perfil.id();
+        String nombreJugador = perfil.nombre();
+        String camino = perfil.camino();
 
         this.nombreJugador = nombreJugador;
         this.camino = camino;
@@ -88,6 +95,11 @@ public class JPanelFormacion extends JPanel {
 
         panelBotones.add(btnAvanzar);
         add(panelBotones, BorderLayout.SOUTH);
+        for (var entrada : dao.historial(id)) {
+            txtHistorial.append("Edad " + entrada.edad() + ": " + entrada.decision() + " (" + camino + ")\n");
+            edad++;
+        }
+        actualizarProgreso();
     }
 
     private void avanzarAnio() {
@@ -95,22 +107,23 @@ public class JPanelFormacion extends JPanel {
         String entrenamiento =
             (String) cbEntrenamiento.getSelectedItem();
 
-        txtHistorial.append(
-            "Edad " + edad + ": " + entrenamiento
-            + " (" + camino + ")\n"
-        );
-
-        barraProgreso.setValue(edad - 15);
-
-        if (edad == 19) {
-            btnAvanzar.setText("Ir al Draft");
-            btnAvanzar.removeActionListener(
-                btnAvanzar.getActionListeners()[0]
-            );
-            btnAvanzar.addActionListener(e -> alTerminar.run());
-        } else {
+        if (edad == 20) { alTerminar.run(); return; }
+        try {
+            dao.guardarAnio(id, edad, entrenamiento);
+            txtHistorial.append("Edad " + edad + ": " + entrenamiento + " (" + camino + ")\n");
             edad++;
-            lblEdad.setText("Edad actual: " + edad + " años");
+            actualizarProgreso();
+        } catch (SQLException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error al guardar", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    private void actualizarProgreso() {
+        barraProgreso.setValue(edad - 16);
+        lblEdad.setText("Edad actual: " + Math.min(edad,19) + " años");
+        if (edad == 20) {
+            btnAvanzar.setText("Ir al Draft");
+            cbEntrenamiento.setEnabled(false);
         }
     }
 }
+

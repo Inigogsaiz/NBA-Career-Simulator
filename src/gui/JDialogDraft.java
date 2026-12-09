@@ -1,8 +1,10 @@
 
+
 package gui;
 
 import java.awt.*;
 import javax.swing.*;
+import db.CreacionDAO;
 
 public class JDialogDraft extends JDialog {
 
@@ -12,11 +14,12 @@ public class JDialogDraft extends JDialog {
     private Runnable alFinalizar;
 
     public JDialogDraft(JFrame ventanaPadre,
-                        String nombreJugador,
+                        CreacionDAO dao, CreacionDAO.Perfil perfil,
                         Runnable alFinalizar) {
 
         super(ventanaPadre, "NBA Draft", true);
 
+        String nombreJugador = perfil.nombre();
         this.nombreJugador = nombreJugador;
         this.alFinalizar = alFinalizar;
 
@@ -51,6 +54,12 @@ public class JDialogDraft extends JDialog {
         JButton btnRevelar = new JButton("Revelar selección");
 
         btnRevelar.addActionListener(e -> {
+            try { dao.guardarDraft(perfil.id(), 12, "Oklahoma City Thunder"); }
+            catch (java.sql.SQLException ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Error al guardar Draft", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
             txtDraft.setText(
                 "NBA DRAFT - RESULTADO\n\n"
                 + "Con el pick número 12...\n\n"

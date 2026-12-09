@@ -1,17 +1,19 @@
 
+
 package gui;
 
 import java.awt.*;
-import java.io.IOException;
 import java.sql.SQLException;
 
 import javax.swing.*;
+import db.CreacionDAO;
 
 public class JPanelResultadoDraft extends JPanel {
 
     private static final long serialVersionUID = 1L;
 
-    public JPanelResultadoDraft(String nombreJugador) {
+    public JPanelResultadoDraft(CreacionDAO dao, CreacionDAO.Perfil perfil) {
+        String nombreJugador = perfil.nombre();
 
         setLayout(new BorderLayout(20, 20));
         setBorder(
@@ -29,10 +31,10 @@ public class JPanelResultadoDraft extends JPanel {
         JPanel panelDatos = new JPanel(new GridLayout(0, 1, 12, 12));
 
         panelDatos.add(new JLabel("Jugador: " + nombreJugador));
-        panelDatos.add(new JLabel("Pick: 12"));
-        panelDatos.add(new JLabel("Equipo: Oklahoma City Thunder"));
+        panelDatos.add(new JLabel("Pick: " + perfil.pick()));
+        panelDatos.add(new JLabel("Equipo: " + perfil.equipo()));
         panelDatos.add(new JLabel("Estado: Seleccionado en el Draft"));
-        panelDatos.add(new JLabel("Contrato: Pendiente de implementar"));
+        panelDatos.add(new JLabel("Contrato rookie: 3 años"));
 
         add(panelDatos, BorderLayout.CENTER);
 
@@ -49,13 +51,13 @@ public class JPanelResultadoDraft extends JPanel {
 			}
 			
 			try {
-				JFrameCarrera ventanaCarrera = new JFrameCarrera(nombreJugador);
+				JFrameCarrera ventanaCarrera = new JFrameCarrera(dao.getGestor(), dao.iniciarCarrera(perfil.id()), java.util.Collections.emptyList());
 				ventanaCarrera.setVisible(true);
 
 				if (ventanaCreacion != null) {
 					ventanaCreacion.dispose();
 				}
-			} catch (IOException | ClassNotFoundException | SQLException ex) {
+			} catch (SQLException ex) {
 				JOptionPane.showMessageDialog(this,
 						"No se ha podido crear la partida: " + ex.getMessage(),
 						"Error al iniciar la carrera", JOptionPane.ERROR_MESSAGE);
