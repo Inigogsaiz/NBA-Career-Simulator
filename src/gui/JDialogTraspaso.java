@@ -2,6 +2,7 @@ package gui;
 
 import javax.swing.*;
 import java.awt.*;
+import domain.Traspaso;
 
 public class JDialogTraspaso extends JDialog {
 
@@ -10,6 +11,10 @@ public class JDialogTraspaso extends JDialog {
 	 */
 	private static final long serialVersionUID = 1L;
 
+	public JDialogTraspaso(JFrame parent, Traspaso traspaso) {
+		this(parent, traspaso.getEquipoAnterior(), traspaso.getEquipoNuevo(), traspaso.getDetalles());
+	}
+	
 	public JDialogTraspaso(JFrame parent, String equipoAnterior, String nuevoEquipo, String detalles) {
         super(parent, "Notificación de Traspaso", true);
         setLayout(new BorderLayout(15, 15));

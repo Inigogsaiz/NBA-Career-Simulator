@@ -2,6 +2,7 @@ package gui;
 
 import javax.swing.*;
 import java.awt.*;
+import domain.Retirada;
 
 public class JDialogRetirada extends JDialog {
 
@@ -10,7 +11,22 @@ public class JDialogRetirada extends JDialog {
 	 */
 	private static final long serialVersionUID = 1L;
 
+	private static final Color COLOR_FONDO = new Color(18, 30, 48);
+	private static final Color COLOR_TARJETA = new Color(26, 42, 65);
+	private static final Color COLOR_DORADO = new Color(220, 170, 75);
+	private boolean confirmada = false;
+
+	public JDialogRetirada(JFrame parent, Retirada retirada, boolean permitirCancelar, boolean soloLectura) {
+		this(parent, retirada.getTipoRetirada(), retirada.getResumenCarrera(),
+				retirada.getEstadisticas(), permitirCancelar, soloLectura);
+	}
+
 	public JDialogRetirada(JFrame parent, String tipoRetirada, String resumenCarrera, String estadisticas) {
+		this(parent, tipoRetirada, resumenCarrera, estadisticas, false, false);
+	}
+
+	private JDialogRetirada(JFrame parent, String tipoRetirada, String resumenCarrera, String estadisticas,
+			boolean permitirCancelar, boolean soloLectura) {
         super(parent, "Retirada", true);
         setLayout(new BorderLayout(10, 10));
         setSize(500, 450);
@@ -44,21 +60,46 @@ public class JDialogRetirada extends JDialog {
         panelDatos.add(panelStats);
         add(panelDatos, BorderLayout.CENTER);
 
-        JButton btnConfirmar = new JButton("Confirmar Retirada y Volver al Menú");
-        btnConfirmar.addActionListener(e -> {
-            JOptionPane.showMessageDialog(this, "Gracias por jugar a NBA Career Simulator.");
-            dispose();
-            
-            if (parent != null) {
-                parent.dispose(); 
-            }
-            
-            JFramePrincipal menuPrincipal = new JFramePrincipal();
-            menuPrincipal.setVisible(true);
-        });
-
         JPanel panelSur = new JPanel();
-        panelSur.add(btnConfirmar);
+        panelSur.setBackground(COLOR_FONDO);
+
+        if (soloLectura) {
+            JButton btnCerrar = new JButton("Cerrar");
+            btnCerrar.setFont(new Font("Arial", Font.BOLD, 14));
+            btnCerrar.setBackground(COLOR_DORADO);
+            btnCerrar.setForeground(COLOR_FONDO);
+            btnCerrar.addActionListener(e -> dispose());
+            panelSur.add(btnCerrar);
+        } else {
+            if (permitirCancelar) {
+                JButton btnSeguir = new JButton("Seguir jugando");
+                btnSeguir.setFont(new Font("Arial", Font.BOLD, 13));
+                btnSeguir.setBackground(COLOR_TARJETA);
+                btnSeguir.setForeground(Color.WHITE);
+                btnSeguir.addActionListener(e -> {
+                    confirmada = false;
+                    dispose();
+                });
+                panelSur.add(btnSeguir);
+            }
+
+            JButton btnConfirmar = new JButton("Confirmar Retirada y Volver al Menú");
+            btnConfirmar.setFont(new Font("Arial", Font.BOLD, 14));
+            btnConfirmar.setBackground(COLOR_DORADO);
+            btnConfirmar.setForeground(COLOR_FONDO);
+            btnConfirmar.addActionListener(e -> {
+                confirmada = true;
+                JOptionPane.showMessageDialog(this, "Gracias por jugar a NBA Career Simulator.");
+                dispose();
+            });
+            panelSur.add(btnConfirmar);
+        }
+
         add(panelSur, BorderLayout.SOUTH);
+    }
+
+    //Comprobar si la retirada fue confirmada
+    public boolean isConfirmada() {
+        return confirmada;
     }
 }

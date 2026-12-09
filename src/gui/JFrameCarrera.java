@@ -9,6 +9,15 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
+import java.util.Random;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import domain.Contrato;
+import domain.Evento;
+import domain.Retirada;
+import domain.Traspaso;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
@@ -53,6 +62,17 @@ public final class JFrameCarrera extends JFrame {
 	private boolean estancado;
 	private transient GestorDB gestorDB;
 	private int idPartida;
+	
+	private static final Color COLOR_TARJETA = new Color(26, 42, 65);
+	private String nombreJugador;
+	private transient Contrato contratoActual;
+	private transient final List<Evento> eventosCarrera = new ArrayList<>();
+	private transient final List<Traspaso> traspasosCarrera = new ArrayList<>();
+	private transient Retirada retirada;
+	private transient final Random randomCarrera = new Random();
+	private JButton btnAvanzar;
+	private JButton btnContrato;
+	private JButton btnRetirarse;
 
 	private JFrameCarrera() {
 		setTitle("NBA Career Simulator - Carrera");
@@ -78,6 +98,7 @@ public final class JFrameCarrera extends JFrame {
 	
 	public JFrameCarrera(String nombreJugador, String equipoDraft) throws IOException, ClassNotFoundException, SQLException {
 		this();
+		this.nombreJugador = nombreJugador;
 		equipoActual = equipoDraft;
 		potencial = simulador.calcularPotencial(ovrActual);
 		edadInicioMejora = simulador.calcularEdadInicioMejora(edadActual);
@@ -85,6 +106,8 @@ public final class JFrameCarrera extends JFrame {
 		gestorDB = new GestorDB();
 		gestorDB.crearBBDD();
 		idPartida = gestorDB.insertarPartida(nombreJugador, equipoActual, edadActual, ovrActual, potencial, edadInicioMejora, estancado);
+		contratoActual = Contrato.crearContratoRookie(idPartida, equipoActual, 2026);
+		gestorDB.insertarContrato(contratoActual);
 
 		panelResumen.mostrarNombreJugador(nombreJugador);
 		panelResumen.actualizarFicha(edadActual, equipoActual, ovrActual);
@@ -95,6 +118,7 @@ public final class JFrameCarrera extends JFrame {
 
 		this.gestorDB = gestorDB;
 		idPartida = partida.getId();
+		this.nombreJugador = partida.getNombreJugador();
 		equipoActual = partida.getEquipoActual();
 		edadActual = partida.getEdadActual();
 		ovrActual = partida.getOvrActual();
@@ -116,6 +140,8 @@ public final class JFrameCarrera extends JFrame {
 			Temporada ultimaTemporada = temporadas.get(temporadas.size() - 1);
 			panelResumen.mostrarTemporada(ultimaTemporada);
 		}
+		//Carga en segundo plano de contrato, eventos, traspasos y retirada
+		cargarDatosCarreraEnSegundoPlano();
 	}
 
 	private JPanel crearPanelPrincipal() {
@@ -158,6 +184,10 @@ public final class JFrameCarrera extends JFrame {
 		panelNavegacion.add(crearBotonUniverso());
 		panelNavegacion.add(Box.createVerticalStrut(12));
 		panelNavegacion.add(crearBotonConfiguracion());
+		panelNavegacion.add(Box.createVerticalStrut(10));
+		panelNavegacion.add(crearBotonContrato());
+		panelNavegacion.add(Box.createVerticalStrut(10));
+		panelNavegacion.add(crearBotonRetirarse());
 		panelNavegacion.add(Box.createVerticalGlue());
 		panelNavegacion.add(crearBotonAvanzar());
 		panelNavegacion.add(Box.createVerticalStrut(12));
@@ -249,6 +279,10 @@ public final class JFrameCarrera extends JFrame {
 						JDialogResultadoTemporada resultado = new JDialogResultadoTemporada(this, temporada);
 						resultado.setVisible(true);
 					}
+					
+					//Gestion post-temporada
+					procesarPostTemporada(temporada);
+					
 				});
 			} catch (SQLException e) {
 				SwingUtilities.invokeLater(() -> {
@@ -368,6 +402,428 @@ public final class JFrameCarrera extends JFrame {
 		}, "Borrar-partida");
 
 		hiloBorrado.start();
+		dialogo.setVisible(true);
+	}
+	
+	private JButton crearBotonContrato() {
+		btnContrato = crearBotonAccion("MI CONTRATO");
+		btnContrato.setPreferredSize(new Dimension(170, 40));
+		btnContrato.setMaximumSize(new Dimension(170, 40));
+		btnContrato.addActionListener(e -> abrirDialogoContrato());
+		return btnContrato;
+	}
+
+	private JButton crearBotonRetirarse() {
+		btnRetirarse = crearBotonAccion("RETIRARSE");
+		btnRetirarse.setPreferredSize(new Dimension(170, 40));
+		btnRetirarse.setMaximumSize(new Dimension(170, 40));
+		btnRetirarse.addActionListener(e -> abrirDialogoRetirada(false));
+		return btnRetirarse;
+	}
+
+	private void cargarDatosCarreraEnSegundoPlano() {
+		Thread hiloCarga = new Thread(() -> {
+			try {
+				Contrato contrato = gestorDB.obtenerContratoActivo(idPartida);
+				List<Evento> eventos = gestorDB.obtenerEventos(idPartida);
+				List<Traspaso> traspasos = gestorDB.obtenerTraspasos(idPartida);
+				Retirada ret = gestorDB.obtenerRetirada(idPartida);
+
+				if (contrato == null && ret == null) {
+					int añoInicio = temporadas.isEmpty() ? 2026 : temporadas.get(temporadas.size() - 1).getAñoInicio() + 1;
+					contrato = Contrato.crearContratoRookie(idPartida, equipoActual, añoInicio);
+					gestorDB.insertarContrato(contrato);
+				}
+
+				Contrato contratoCargado = contrato;
+				SwingUtilities.invokeLater(() -> {
+					if (!isDisplayable()) return;
+					contratoActual = contratoCargado;
+					eventosCarrera.clear();
+					eventosCarrera.addAll(eventos);
+					traspasosCarrera.clear();
+					traspasosCarrera.addAll(traspasos);
+					retirada = ret;
+					actualizarEstadoRetiradaUI();
+				});
+			} catch (SQLException e) {
+				SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(this,
+						"No se han podido cargar los datos de contrato y eventos: " + e.getMessage(),
+						"Aviso de carga", JOptionPane.WARNING_MESSAGE));
+			}
+		}, "Cargar-datos-carrera");
+
+		hiloCarga.start();
+	}
+
+	private void actualizarEstadoRetiradaUI() {
+		if (retirada != null) {
+			btnAvanzar.setEnabled(false);
+			btnAvanzar.setText("RETIRADO");
+			btnRetirarse.setText("VER RETIRADA");
+		}
+	}
+
+	private void procesarPostTemporada(Temporada temporada) {
+		if (retirada != null) {
+			return;
+		}
+
+		// 1. Actualizar años restantes del contrato tras completar la temporada
+		if (contratoActual != null && contratoActual.isActivo()) {
+			contratoActual.consumirTemporada();
+			actualizarContratoEnSegundoPlano(contratoActual, () -> continuarFlujoPostTemporada(temporada));
+		} else {
+			continuarFlujoPostTemporada(temporada);
+		}
+	}
+
+	private void continuarFlujoPostTemporada(Temporada temporada) {
+		// 2. Evento y decisión de carrera (80% probabilidad, o 100% en primera temporada)
+		if (temporadas.size() == 1 || randomCarrera.nextInt(100) < 80) {
+			Evento evento = Evento.generarEventoAleatorio(idPartida, temporada.getAñoInicio(),
+					edadActual, ovrActual, equipoActual);
+			JDialogEventos dialogoEvento = new JDialogEventos(this, evento);
+			dialogoEvento.setVisible(true);
+
+			if (dialogoEvento.isConfirmado()) {
+				double nuevoOvr = Math.max(1.0, Math.min(99.0, ovrActual + evento.getImpactoOvrAplicado()));
+				guardarEventoEnSegundoPlano(evento, nuevoOvr, () -> evaluarTraspasoYOfertas(temporada));
+				return;
+			}
+		}
+
+		evaluarTraspasoYOfertas(temporada);
+	}
+
+	private void evaluarTraspasoYOfertas(Temporada temporada) {
+		// 3. Posible traspaso si tiene contrato activo en la NBA
+		if (contratoActual != null && contratoActual.isActivo()
+				&& !Contrato.esEquipoEuropeo(equipoActual) && randomCarrera.nextInt(100) < 20) {
+			Traspaso traspaso = Traspaso.generarTraspaso(idPartida, temporada.getAñoInicio(),
+					equipoActual, ovrActual, false);
+			JDialogTraspaso dialogoTraspaso = new JDialogTraspaso(this, traspaso);
+			dialogoTraspaso.setVisible(true);
+
+			registrarTraspasoEnSegundoPlano(traspaso, () -> evaluarAgenciaLibreYRetirada(temporada));
+			return;
+		}
+
+		evaluarAgenciaLibreYRetirada(temporada);
+	}
+
+	private void evaluarAgenciaLibreYRetirada(Temporada temporada) {
+		// 4. Comprobar retirada automática por edad avanzada o retirada voluntaria veterana
+		boolean forzada = edadActual >= 40 || (edadActual >= 35 && ovrActual < 62);
+		if (forzada) {
+			abrirDialogoRetirada(true);
+			return;
+		}
+
+		if (edadActual >= 35 && randomCarrera.nextInt(100) < 35) {
+			Retirada candidata = Retirada.generarDesdeHistorial(idPartida, nombreJugador, equipoActual,
+					edadActual, ovrActual, temporada.getAñoInicio(), temporadas, false);
+			JDialogRetirada dialogoRetiro = new JDialogRetirada(this, candidata, true, false);
+			dialogoRetiro.setVisible(true);
+
+			if (dialogoRetiro.isConfirmada()) {
+				guardarRetiradaEnSegundoPlano(candidata);
+				return;
+			}
+		}
+
+		// 5. Si el contrato ha expirado, abrir ofertas de agencia libre (NBA y Europa)
+		if (contratoActual == null || !contratoActual.isActivo() || contratoActual.getAniosRestantes() <= 0) {
+			List<Contrato> ofertas = Contrato.generarOfertas(idPartida, equipoActual, ovrActual,
+					edadActual, temporada.getAñoInicio() + 1);
+			JDialogOfertas dialogoOfertas = new JDialogOfertas(this, ofertas, true);
+			dialogoOfertas.setVisible(true);
+
+			Contrato elegido = dialogoOfertas.getOfertaAceptada();
+			if (elegido == null && !ofertas.isEmpty()) {
+				elegido = ofertas.get(0);
+			}
+			if (elegido != null) {
+				firmarContratoEnSegundoPlano(elegido, null);
+			}
+		}
+	}
+
+	private void actualizarContratoEnSegundoPlano(Contrato contrato, Runnable alFinalizar) {
+		Thread hilo = new Thread(() -> {
+			try {
+				gestorDB.actualizarContrato(contrato);
+				SwingUtilities.invokeLater(() -> {
+					if (alFinalizar != null) alFinalizar.run();
+				});
+			} catch (SQLException e) {
+				SwingUtilities.invokeLater(() -> {
+					JOptionPane.showMessageDialog(this, "Error al actualizar contrato: " + e.getMessage(),
+							"Error de base de datos", JOptionPane.ERROR_MESSAGE);
+					if (alFinalizar != null) alFinalizar.run();
+				});
+			}
+		}, "Actualizar-contrato");
+		hilo.start();
+	}
+
+	private void guardarEventoEnSegundoPlano(Evento evento, double nuevoOvr, Runnable alFinalizar) {
+		JDialog dialogoEspera = crearDialogoEspera("Guardar evento", "Registrando decisión de carrera...");
+		Thread hilo = new Thread(() -> {
+			try {
+				gestorDB.guardarEvento(evento, nuevoOvr);
+				SwingUtilities.invokeLater(() -> {
+					ovrActual = nuevoOvr;
+					eventosCarrera.add(0, evento);
+					panelResumen.actualizarFicha(edadActual, equipoActual, ovrActual);
+					panelAtributos.actualizarOvr(ovrActual);
+					dialogoEspera.dispose();
+					if (alFinalizar != null) alFinalizar.run();
+				});
+			} catch (SQLException e) {
+				SwingUtilities.invokeLater(() -> {
+					dialogoEspera.dispose();
+					JOptionPane.showMessageDialog(this, "No se ha podido guardar el evento: " + e.getMessage(),
+							"Error al guardar", JOptionPane.ERROR_MESSAGE);
+					if (alFinalizar != null) alFinalizar.run();
+				});
+			}
+		}, "Guardar-evento");
+		hilo.start();
+		dialogoEspera.setVisible(true);
+	}
+
+	private void registrarTraspasoEnSegundoPlano(Traspaso traspaso, Runnable alFinalizar) {
+		JDialog dialogoEspera = crearDialogoEspera("Registrar traspaso", "Actualizando equipo y contrato...");
+		Thread hilo = new Thread(() -> {
+			try {
+				gestorDB.registrarTraspaso(traspaso);
+				SwingUtilities.invokeLater(() -> {
+					equipoActual = traspaso.getEquipoNuevo();
+					if (contratoActual != null) {
+						contratoActual.setEquipo(traspaso.getEquipoNuevo());
+					}
+					traspasosCarrera.add(0, traspaso);
+					panelResumen.actualizarFicha(edadActual, equipoActual, ovrActual);
+					dialogoEspera.dispose();
+					if (alFinalizar != null) alFinalizar.run();
+				});
+			} catch (SQLException e) {
+				SwingUtilities.invokeLater(() -> {
+					dialogoEspera.dispose();
+					JOptionPane.showMessageDialog(this, "No se ha podido registrar el traspaso: " + e.getMessage(),
+							"Error de traspaso", JOptionPane.ERROR_MESSAGE);
+					if (alFinalizar != null) alFinalizar.run();
+				});
+			}
+		}, "Registrar-traspaso");
+		hilo.start();
+		dialogoEspera.setVisible(true);
+	}
+
+	private void firmarContratoEnSegundoPlano(Contrato nuevoContrato, Runnable alFinalizar) {
+		JDialog dialogoEspera = crearDialogoEspera("Firmar contrato", "Guardando nuevo contrato...");
+		Thread hilo = new Thread(() -> {
+			try {
+				Contrato guardado = gestorDB.insertarContrato(nuevoContrato);
+				SwingUtilities.invokeLater(() -> {
+					contratoActual = guardado;
+					equipoActual = guardado.getEquipo();
+					panelResumen.actualizarFicha(edadActual, equipoActual, ovrActual);
+					dialogoEspera.dispose();
+					if (alFinalizar != null) alFinalizar.run();
+				});
+			} catch (SQLException e) {
+				SwingUtilities.invokeLater(() -> {
+					dialogoEspera.dispose();
+					JOptionPane.showMessageDialog(this, "No se ha podido guardar el contrato: " + e.getMessage(),
+							"Error de contrato", JOptionPane.ERROR_MESSAGE);
+					if (alFinalizar != null) alFinalizar.run();
+				});
+			}
+		}, "Firmar-contrato");
+		hilo.start();
+		dialogoEspera.setVisible(true);
+	}
+
+	private void abrirDialogoRetirada(boolean forzadaPorEdad) {
+		if (retirada != null) {
+			JDialogRetirada dialogo = new JDialogRetirada(this, retirada, false, true);
+			dialogo.setVisible(true);
+			return;
+		}
+
+		int añoActual = temporadas.isEmpty() ? 2026 : temporadas.get(temporadas.size() - 1).getAñoInicio();
+		Retirada candidata = Retirada.generarDesdeHistorial(idPartida, nombreJugador, equipoActual,
+				edadActual, ovrActual, añoActual, temporadas, forzadaPorEdad);
+
+		JDialogRetirada dialogo = new JDialogRetirada(this, candidata, !forzadaPorEdad, false);
+		dialogo.setVisible(true);
+
+		if (dialogo.isConfirmada()) {
+			guardarRetiradaEnSegundoPlano(candidata);
+		}
+	}
+
+	private void guardarRetiradaEnSegundoPlano(Retirada ret) {
+		JDialog dialogoEspera = crearDialogoEspera("Guardar retirada", "Archivando carrera en la base de datos...");
+		Thread hilo = new Thread(() -> {
+			try {
+				gestorDB.guardarRetirada(ret);
+				SwingUtilities.invokeLater(() -> {
+					retirada = ret;
+					if (contratoActual != null) {
+						contratoActual.setActivo(false);
+					}
+					actualizarEstadoRetiradaUI();
+					dialogoEspera.dispose();
+					Navegacion.mostrarMenuPrincipal();
+					dispose();
+				});
+			} catch (SQLException e) {
+				SwingUtilities.invokeLater(() -> {
+					dialogoEspera.dispose();
+					JOptionPane.showMessageDialog(this, "No se ha podido guardar la retirada: " + e.getMessage(),
+							"Error al retirar", JOptionPane.ERROR_MESSAGE);
+				});
+			}
+		}, "Guardar-retirada");
+		hilo.start();
+		dialogoEspera.setVisible(true);
+	}
+
+	private void abrirDialogoContrato() {
+		JDialog dialogo = new JDialog(this, "Contrato, Eventos y Traspasos", true);
+		dialogo.setSize(620, 500);
+		dialogo.setLocationRelativeTo(this);
+
+		JPanel panelPrincipal = new JPanel(new BorderLayout(12, 12));
+		panelPrincipal.setBackground(COLOR_FONDO);
+		panelPrincipal.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+		// Ficha del contrato actual
+		JPanel panelContrato = new JPanel(new GridLayout(0, 1, 4, 4));
+		panelContrato.setBackground(COLOR_TARJETA);
+		panelContrato.setBorder(BorderFactory.createTitledBorder(
+				BorderFactory.createLineBorder(COLOR_DORADO),
+				"Contrato Actual", 0, 0, new Font("Arial", Font.BOLD, 14), COLOR_DORADO));
+
+		JLabel lblContratoEquipo = new JLabel();
+		JLabel lblContratoDetalle = new JLabel();
+		lblContratoEquipo.setFont(new Font("Arial", Font.BOLD, 15));
+		lblContratoEquipo.setForeground(Color.WHITE);
+		lblContratoDetalle.setFont(new Font("Arial", Font.PLAIN, 13));
+		lblContratoDetalle.setForeground(Color.LIGHT_GRAY);
+
+		if (retirada != null) {
+			lblContratoEquipo.setText("Carrera finalizada (" + retirada.getTipoRetirada() + ")");
+			lblContratoDetalle.setText("Último equipo: " + equipoActual + " | Edad de retiro: " + retirada.getEdadRetirada() + " años");
+		} else if (contratoActual != null && contratoActual.isActivo()) {
+			lblContratoEquipo.setText(contratoActual.getEquipo() + " (" + contratoActual.getLiga() + ") - Rol: " + contratoActual.getRol());
+			lblContratoDetalle.setText("Salario: " + contratoActual.getSalarioFormateado()
+					+ " | Duración: " + contratoActual.getDuracionFormateada()
+					+ " | Años restantes: " + contratoActual.getAniosRestantes());
+		} else {
+			lblContratoEquipo.setText("Agente Libre");
+			lblContratoDetalle.setText("Sin contrato activo en este momento.");
+		}
+
+		panelContrato.add(lblContratoEquipo);
+		panelContrato.add(lblContratoDetalle);
+		panelPrincipal.add(panelContrato, BorderLayout.NORTH);
+
+		// Registro de eventos y traspasos guardados en la BD
+		StringBuilder sbRegistro = new StringBuilder();
+		sbRegistro.append("=== TRASPASOS REGISTRADOS ===\n");
+		if (traspasosCarrera.isEmpty()) {
+			sbRegistro.append("Sin traspasos todavía.\n");
+		} else {
+			for (Traspaso t : traspasosCarrera) {
+				sbRegistro.append("• [").append(t.getAñoInicio()).append("] ")
+						.append(t.getEquipoAnterior()).append(" -> ").append(t.getEquipoNuevo())
+						.append(": ").append(t.getDetalles()).append("\n");
+			}
+		}
+
+		sbRegistro.append("\n=== EVENTOS Y DECISIONES ===\n");
+		if (eventosCarrera.isEmpty()) {
+			sbRegistro.append("Sin eventos registrados todavía.\n");
+		} else {
+			for (Evento ev : eventosCarrera) {
+				String signo = ev.getImpactoOvrAplicado() >= 0 ? "+" : "";
+				sbRegistro.append("• [").append(ev.getAñoInicio()).append("] ").append(ev.getTitulo())
+						.append(" -> ").append(ev.getDecisionTomada())
+						.append(" (").append(signo).append(ev.getImpactoOvrAplicado()).append(" OVR)\n");
+			}
+		}
+
+		JTextArea txtRegistro = new JTextArea(sbRegistro.toString());
+		txtRegistro.setEditable(false);
+		txtRegistro.setLineWrap(true);
+		txtRegistro.setWrapStyleWord(true);
+		txtRegistro.setBackground(COLOR_TARJETA);
+		txtRegistro.setForeground(Color.WHITE);
+		txtRegistro.setFont(new Font("Arial", Font.PLAIN, 12));
+		txtRegistro.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+
+		JScrollPane scroll = new JScrollPane(txtRegistro);
+		scroll.setBorder(BorderFactory.createTitledBorder(
+				BorderFactory.createLineBorder(COLOR_DORADO),
+				"Historial de Decisiones y Movimientos", 0, 0, new Font("Arial", Font.BOLD, 13), COLOR_DORADO));
+		panelPrincipal.add(scroll, BorderLayout.CENTER);
+
+		// Botones de acción
+		JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+		panelBotones.setOpaque(false);
+
+		JButton btnPedirTraspaso = new JButton("Pedir Traspaso");
+		btnPedirTraspaso.setBackground(COLOR_TARJETA);
+		btnPedirTraspaso.setForeground(Color.WHITE);
+		btnPedirTraspaso.setEnabled(retirada == null && !Contrato.esEquipoEuropeo(equipoActual));
+		btnPedirTraspaso.addActionListener(e -> {
+			int año = temporadas.isEmpty() ? 2026 : temporadas.get(temporadas.size() - 1).getAñoInicio();
+			Traspaso traspaso = Traspaso.generarTraspaso(idPartida, año, equipoActual, ovrActual, true);
+			dialogo.dispose();
+			JDialogTraspaso dlgTraspaso = new JDialogTraspaso(this, traspaso);
+			dlgTraspaso.setVisible(true);
+			registrarTraspasoEnSegundoPlano(traspaso, null);
+		});
+
+		JButton btnExplorarOfertas = new JButton("Explorar Ofertas");
+		btnExplorarOfertas.setBackground(COLOR_TARJETA);
+		btnExplorarOfertas.setForeground(Color.WHITE);
+		btnExplorarOfertas.setEnabled(retirada == null);
+		btnExplorarOfertas.addActionListener(e -> {
+			if (contratoActual != null && contratoActual.isActivo() && contratoActual.getAniosRestantes() > 1) {
+				JOptionPane.showMessageDialog(dialogo,
+						"Todavía te quedan " + contratoActual.getAniosRestantes()
+								+ " años de contrato con " + contratoActual.getEquipo()
+								+ ". Podrás escuchar ofertas en tu último año o pedir un traspaso.",
+						"Contrato vigente", JOptionPane.INFORMATION_MESSAGE);
+				return;
+			}
+			int añoSiguiente = temporadas.isEmpty() ? 2026 : temporadas.get(temporadas.size() - 1).getAñoInicio() + 1;
+			List<Contrato> ofertas = Contrato.generarOfertas(idPartida, equipoActual, ovrActual, edadActual, añoSiguiente);
+			dialogo.dispose();
+			JDialogOfertas dlgOfertas = new JDialogOfertas(this, ofertas, false);
+			dlgOfertas.setVisible(true);
+			if (dlgOfertas.getOfertaAceptada() != null) {
+				firmarContratoEnSegundoPlano(dlgOfertas.getOfertaAceptada(), null);
+			}
+		});
+
+		JButton btnCerrar = new JButton("Cerrar");
+		btnCerrar.setBackground(COLOR_DORADO);
+		btnCerrar.setForeground(COLOR_FONDO);
+		btnCerrar.setFont(new Font("Arial", Font.BOLD, 13));
+		btnCerrar.addActionListener(e -> dialogo.dispose());
+
+		panelBotones.add(btnPedirTraspaso);
+		panelBotones.add(btnExplorarOfertas);
+		panelBotones.add(btnCerrar);
+		panelPrincipal.add(panelBotones, BorderLayout.SOUTH);
+
+		dialogo.setContentPane(panelPrincipal);
 		dialogo.setVisible(true);
 	}
 }
