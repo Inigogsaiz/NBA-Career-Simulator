@@ -186,9 +186,9 @@ public final class JFrameCarrera extends JFrame {
 		panelNavegacion.add(crearBotonConfiguracion());
 		panelNavegacion.add(Box.createVerticalStrut(10));
 		panelNavegacion.add(crearBotonContrato());
-		panelNavegacion.add(Box.createVerticalStrut(10));
+		panelNavegacion.add(Box.createVerticalStrut(12));
 		panelNavegacion.add(crearBotonRetirarse());
-		panelNavegacion.add(Box.createVerticalGlue());
+		panelNavegacion.add(Box.createVerticalStrut(12));
 		panelNavegacion.add(crearBotonAvanzar());
 		panelNavegacion.add(Box.createVerticalStrut(12));
 		panelNavegacion.add(crearBotonMenu());
