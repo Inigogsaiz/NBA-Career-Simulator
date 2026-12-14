@@ -67,6 +67,12 @@ public class CreacionDAO {
             if(s.executeUpdate()!=1) throw new SQLException("Año de formación no válido");
         }
     }
+    public void retroceder(int id, int edad) throws SQLException {
+        try (Connection c = db.abrirConexion(); PreparedStatement s = c.prepareStatement("DELETE FROM Formacion WHERE id_creacion=? AND edad=? AND edad=(SELECT MAX(edad) FROM Formacion WHERE id_creacion=?) AND EXISTS (SELECT 1 FROM Creacion WHERE id=? AND pick IS NULL AND id_partida IS NULL)")) {
+            s.setInt(1,id); s.setInt(2,edad); s.setInt(3,id); s.setInt(4,id);
+            if(s.executeUpdate()!=1) throw new SQLException("No se puede retroceder");
+        }
+    }
     public void guardarDraft(int id, int pick, String equipo) throws SQLException {
         try (Connection c = db.abrirConexion(); PreparedStatement s = c.prepareStatement("UPDATE Creacion SET pick=?,equipo=? WHERE id=? AND pick IS NULL AND id_partida IS NULL AND (SELECT COUNT(*) FROM Formacion WHERE id_creacion=?)=4")) {
             s.setInt(1,pick); s.setString(2,equipo); s.setInt(3,id); s.setInt(4,id);

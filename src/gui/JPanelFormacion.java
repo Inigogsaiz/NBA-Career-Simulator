@@ -23,6 +23,7 @@ public class JPanelFormacion extends JPanel {
     private JComboBox<String> cbEntrenamiento;
     private JTextArea txtHistorial;
     private JButton btnAvanzar;
+    private JButton btnAnterior;
 
     public JPanelFormacion(CreacionDAO dao, CreacionDAO.Perfil perfil,
                            Runnable alTerminar) throws SQLException {
@@ -94,6 +95,9 @@ public class JPanelFormacion extends JPanel {
         JPanel panelBotones =
             new JPanel(new FlowLayout(FlowLayout.RIGHT));
 
+        btnAnterior = new JButton("Anterior");
+        btnAnterior.addActionListener(e -> retroceder());
+        panelBotones.add(btnAnterior);
         panelBotones.add(btnAvanzar);
         add(panelBotones, BorderLayout.SOUTH);
         for (var entrada : dao.historial(id)) {
@@ -119,13 +123,26 @@ public class JPanelFormacion extends JPanel {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Error al guardar", JOptionPane.ERROR_MESSAGE);
         }
     }
+    private void retroceder() {
+        if (edad <= 16) return;
+        try {
+            var historial = dao.historial(id);
+            String decision = historial.get(historial.size()-1).decision();
+            dao.retroceder(id, edad-1);
+            edad--;
+            txtHistorial.setText("");
+            for(var entrada : dao.historial(id))
+                txtHistorial.append("Edad " + entrada.edad() + ": " + entrada.decision() + " (" + camino + ")\n");
+            cbEntrenamiento.setSelectedItem(decision);
+            actualizarProgreso();
+        } catch(SQLException ex) { JOptionPane.showMessageDialog(this,ex.getMessage()); }
+    }
     private void actualizarProgreso() {
         barraProgreso.setValue(edad - 16);
         lblEdad.setText("Edad actual: " + Math.min(edad,19) + " años");
-        if (edad == 20) {
-            btnAvanzar.setText("Ir al Draft");
-            cbEntrenamiento.setEnabled(false);
-        }
+        btnAnterior.setEnabled(edad > 16);
+        btnAvanzar.setText(edad == 20 ? "Ir al Draft" : "Completar año de formación");
+        cbEntrenamiento.setEnabled(edad < 20);
     }
 }
 
