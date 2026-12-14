@@ -22,6 +22,8 @@ public final class JPanelAtributos extends JPanel {
 	private static final Color COLOR_DORADO = new Color(220, 170, 75);
 	
 	private JLabel lblOVR;
+	private final java.util.List<JProgressBar> barras = new java.util.ArrayList<>();
+	private JLabel lblAviso;
 
 	public JPanelAtributos() {
 		setLayout(new BorderLayout(0, 20));
@@ -49,16 +51,16 @@ public final class JPanelAtributos extends JPanel {
 		JPanel panelBarras = new JPanel(new GridLayout(6, 1, 0, 12));
 		panelBarras.setOpaque(false);
 
-		panelBarras.add(crearFilaAtributo("TIRO", 74));
-		panelBarras.add(crearFilaAtributo("FINALIZACIÓN", 71));
-		panelBarras.add(crearFilaAtributo("PASE", 82));
-		panelBarras.add(crearFilaAtributo("DEFENSA", 75));
-		panelBarras.add(crearFilaAtributo("REBOTE", 55));
-		panelBarras.add(crearFilaAtributo("FÍSICO", 79));
+		panelBarras.add(crearFilaAtributo("TIRO", 0));
+		panelBarras.add(crearFilaAtributo("FINALIZACIÓN", 0));
+		panelBarras.add(crearFilaAtributo("PASE", 0));
+		panelBarras.add(crearFilaAtributo("DEFENSA", 0));
+		panelBarras.add(crearFilaAtributo("REBOTE", 0));
+		panelBarras.add(crearFilaAtributo("FÍSICO", 0));
 
 		add(panelBarras, BorderLayout.CENTER);
 
-		JLabel lblAviso = new JLabel("Vista previa - Valores de ejemplo", SwingConstants.CENTER);
+		lblAviso = new JLabel("Sin atributos de formación guardados", SwingConstants.CENTER);
 		lblAviso.setFont(new Font("Arial", Font.PLAIN, 13));
 		lblAviso.setForeground(Color.LIGHT_GRAY);
 
@@ -78,7 +80,8 @@ public final class JPanelAtributos extends JPanel {
 		JProgressBar barra = new JProgressBar(0, 99);
 		barra.setValue(valor);
 		barra.setStringPainted(true);
-		barra.setString(valor + " / 99");
+		barra.setString("—");
+		barras.add(barra);
 		barra.setFont(new Font("Arial", Font.BOLD, 12));
 		barra.setForeground(COLOR_DORADO);
 		barra.setBackground(COLOR_FONDO);
@@ -90,6 +93,21 @@ public final class JPanelAtributos extends JPanel {
 		return panelFila;
 	}
 	
+    public void cargarFormacion(int idPartida) {
+        try {
+            db.CreacionDAO.Atributos a = new db.CreacionDAO().atributosPartida(idPartida);
+            if (a == null) return;
+            int[] valores = {a.tiro(),a.finalizacion(),a.pase(),a.defensa(),a.rebote(),a.fisico()};
+            for (int i=0;i<valores.length;i++) {
+                barras.get(i).setValue(valores[i]);
+                barras.get(i).setString(valores[i]+" / 99");
+            }
+            lblAviso.setText("Atributos al finalizar la formación");
+        } catch (java.io.IOException | ClassNotFoundException | java.sql.SQLException e) {
+            lblAviso.setText("No se pudieron cargar los atributos");
+            System.err.println(e.getMessage());
+        }
+    }
 	public void actualizarOvr(double ovr) {
 		lblOVR.setText("OVR " + Math.round(ovr));
 	}

@@ -20,6 +20,14 @@ public class CreacionDAO {
         try (Connection c = db.abrirConexion(); Statement s = c.createStatement()) {
             s.executeUpdate("CREATE TABLE IF NOT EXISTS Creacion (id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT NOT NULL, nacionalidad TEXT NOT NULL, posicion TEXT NOT NULL, dorsal INTEGER NOT NULL CHECK(dorsal BETWEEN 0 AND 99), estilo TEXT NOT NULL, camino TEXT NOT NULL, pick INTEGER, equipo TEXT, id_partida INTEGER UNIQUE REFERENCES Partida(id) ON DELETE CASCADE)");
             s.executeUpdate("CREATE TABLE IF NOT EXISTS Formacion (id_creacion INTEGER NOT NULL REFERENCES Creacion(id) ON DELETE CASCADE, edad INTEGER NOT NULL CHECK(edad BETWEEN 16 AND 19), decision TEXT NOT NULL, PRIMARY KEY(id_creacion, edad))");
+            // Migración de partidas existentes y sincronización automática.
+            s.executeUpdate("CREATE TABLE IF NOT EXISTS AtributosCreacion (id_creacion INTEGER PRIMARY KEY REFERENCES Creacion(id) ON DELETE CASCADE,tiro INTEGER NOT NULL CHECK(tiro BETWEEN 0 AND 99),finalizacion INTEGER NOT NULL CHECK(finalizacion BETWEEN 0 AND 99),pase INTEGER NOT NULL CHECK(pase BETWEEN 0 AND 99),defensa INTEGER NOT NULL CHECK(defensa BETWEEN 0 AND 99),rebote INTEGER NOT NULL CHECK(rebote BETWEEN 0 AND 99),fisico INTEGER NOT NULL CHECK(fisico BETWEEN 0 AND 99))");
+            String actualizar = "INSERT OR REPLACE INTO AtributosCreacion(id_creacion,tiro,finalizacion,pase,defensa,rebote,fisico) SELECT c.id,MIN(99,65 + CASE WHEN c.estilo='Anotador' THEN 8 ELSE 0 END + 5*(SELECT COUNT(*) FROM Formacion f WHERE f.id_creacion=c.id AND f.decision='Mejorar tiro')),MIN(99,65 + CASE WHEN c.estilo='Anotador' THEN 5 ELSE 0 END + 3*(SELECT COUNT(*) FROM Formacion f WHERE f.id_creacion=c.id AND f.decision='Mejorar tiro')),MIN(99,65 + CASE WHEN c.estilo='Organizador' THEN 10 ELSE 0 END + 5*(SELECT COUNT(*) FROM Formacion f WHERE f.id_creacion=c.id AND f.decision='Mejorar visión de juego')),MIN(99,65 + CASE WHEN c.estilo='Defensor' THEN 8 ELSE 0 END + 5*(SELECT COUNT(*) FROM Formacion f WHERE f.id_creacion=c.id AND f.decision='Mejorar defensa')),MIN(99,65 + CASE WHEN c.estilo='Defensor' THEN 5 ELSE 0 END + 3*(SELECT COUNT(*) FROM Formacion f WHERE f.id_creacion=c.id AND f.decision='Mejorar defensa') + 3*(SELECT COUNT(*) FROM Formacion f WHERE f.id_creacion=c.id AND f.decision='Mejorar físico')),MIN(99,65 + CASE WHEN c.estilo='' THEN 0 ELSE 0 END + 5*(SELECT COUNT(*) FROM Formacion f WHERE f.id_creacion=c.id AND f.decision='Mejorar físico')) FROM Creacion c";
+            s.executeUpdate("CREATE TRIGGER IF NOT EXISTS atributos_crear AFTER INSERT ON Creacion BEGIN " + actualizar + " WHERE c.id=NEW.id; END");
+            s.executeUpdate("CREATE TRIGGER IF NOT EXISTS atributos_entrenar AFTER INSERT ON Formacion BEGIN " + actualizar + " WHERE c.id=NEW.id_creacion; END");
+            s.executeUpdate("CREATE TRIGGER IF NOT EXISTS atributos_retroceder AFTER DELETE ON Formacion BEGIN " + actualizar + " WHERE c.id=OLD.id_creacion; END");
+            s.executeUpdate("CREATE TRIGGER IF NOT EXISTS atributos_editar AFTER UPDATE ON Formacion BEGIN " + actualizar + " WHERE c.id=NEW.id_creacion; END");
+            s.executeUpdate(actualizar);
         }
     }
 
@@ -83,24 +91,22 @@ public class CreacionDAO {
         }
     }
     public Atributos atributos(int id) throws SQLException {
-        Perfil p = obtener(id);
-        if(p == null) throw new SQLException("Jugador inexistente");
-        int[] a = {65,65,65,65,65,65};
-        switch(p.estilo()) {
-            case "Anotador": a[0]+=8; a[1]+=5; break;
-            case "Organizador": a[2]+=10; break;
-            case "Defensor": a[3]+=8; a[4]+=5; break;
-        }
-        for(Entrenamiento e : historial(id)) {
-            switch(e.decision()) {
-                case "Mejorar tiro": a[0]+=5; a[1]+=3; break;
-                case "Mejorar físico": a[5]+=5; a[4]+=3; break;
-                case "Mejorar defensa": a[3]+=5; a[4]+=3; break;
-                case "Mejorar visión de juego": a[2]+=5; break;
+        try (Connection c = db.abrirConexion(); PreparedStatement s = c.prepareStatement("SELECT * FROM AtributosCreacion WHERE id_creacion=?")) {
+            s.setInt(1,id);
+            try (ResultSet r=s.executeQuery()) {
+                if (!r.next()) throw new SQLException("Jugador inexistente");
+                return leerAtributos(r);
             }
         }
-        for(int j=0;j<a.length;j++) a[j]=Math.min(99,a[j]);
-        return new Atributos(a[0],a[1],a[2],a[3],a[4],a[5]);
+    }
+    private static Atributos leerAtributos(ResultSet r) throws SQLException {
+        return new Atributos(r.getInt("tiro"),r.getInt("finalizacion"),r.getInt("pase"),r.getInt("defensa"),r.getInt("rebote"),r.getInt("fisico"));
+    }
+    public Atributos atributosPartida(int idPartida) throws SQLException {
+        try (Connection c=db.abrirConexion(); PreparedStatement s=c.prepareStatement("SELECT a.* FROM AtributosCreacion a JOIN Creacion cr ON cr.id=a.id_creacion WHERE cr.id_partida=?")) {
+            s.setInt(1,idPartida);
+            try (ResultSet r=s.executeQuery()) { return r.next()?leerAtributos(r):null; }
+        }
     }
     public Partida iniciarCarrera(int id) throws SQLException {
         Perfil p = obtener(id);
@@ -130,4 +136,3 @@ public class CreacionDAO {
     }
     public GestorDB getGestor() { return db; }
 }
-

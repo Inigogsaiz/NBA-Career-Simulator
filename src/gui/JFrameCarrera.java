@@ -38,6 +38,8 @@ import domain.Temporada;
 
 import java.awt.CardLayout;
 
+import javax.swing.plaf.basic.BasicButtonUI;
+
 public final class JFrameCarrera extends JFrame {
 
 	private static final long serialVersionUID = 1L;
@@ -118,6 +120,7 @@ public final class JFrameCarrera extends JFrame {
 
 		this.gestorDB = gestorDB;
 		idPartida = partida.getId();
+		panelAtributos.cargarFormacion(idPartida);
 		this.nombreJugador = partida.getNombreJugador();
 		equipoActual = partida.getEquipoActual();
 		edadActual = partida.getEdadActual();
@@ -202,7 +205,10 @@ public final class JFrameCarrera extends JFrame {
 
 	private JButton crearBotonNavegacion(String texto, String seccion) {
 		JButton btn = new JButton(texto);
-
+		
+		btn.setUI(new BasicButtonUI());
+		btn.setOpaque(true);
+		btn.setContentAreaFilled(true);
 		btn.setFont(new Font("Arial", Font.BOLD, 16));
 		btn.setBackground(COLOR_DORADO);
 		btn.setForeground(COLOR_FONDO);
@@ -220,7 +226,10 @@ public final class JFrameCarrera extends JFrame {
 	
 	private JButton crearBotonAvanzar() {
 		btnAvanzar = new JButton("AVANZAR CARRERA");
-
+		
+		btnAvanzar.setUI(new BasicButtonUI());
+		btnAvanzar.setOpaque(true);
+		btnAvanzar.setContentAreaFilled(true);
 		btnAvanzar.setFont(new Font("Arial", Font.BOLD, 14));
 		btnAvanzar.setBackground(COLOR_DORADO);
 		btnAvanzar.setForeground(COLOR_FONDO);
@@ -299,7 +308,10 @@ public final class JFrameCarrera extends JFrame {
 	
 	private JButton crearBotonConfiguracion() {
 		JButton btnConfiguracion = new JButton("CONFIGURACIÓN");
-
+		
+		btnConfiguracion.setUI(new BasicButtonUI());
+		btnConfiguracion.setOpaque(true);
+		btnConfiguracion.setContentAreaFilled(true);
 		btnConfiguracion.setFont(new Font("Arial", Font.BOLD, 14));
 		btnConfiguracion.setBackground(COLOR_DORADO);
 		btnConfiguracion.setForeground(COLOR_FONDO);
@@ -318,7 +330,10 @@ public final class JFrameCarrera extends JFrame {
 	
 	private JButton crearBotonAccion(String texto) {
 		JButton btn = new JButton(texto);
-
+		
+		btn.setUI(new BasicButtonUI());
+		btn.setOpaque(true);
+		btn.setContentAreaFilled(true);
 		btn.setFont(new Font("Arial", Font.BOLD, 14));
 		btn.setBackground(COLOR_DORADO);
 		btn.setForeground(COLOR_FONDO);
