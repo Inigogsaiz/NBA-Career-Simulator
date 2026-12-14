@@ -1,5 +1,6 @@
 
 
+
 package gui;
 
 import java.awt.*;
@@ -81,6 +82,7 @@ public class JDialogDraft extends JDialog {
         });
 
         panelPrincipal.add(btnRevelar, BorderLayout.SOUTH);
+        EstiloCreacion.panel(panelPrincipal);
         setContentPane(panelPrincipal);
     }
 }

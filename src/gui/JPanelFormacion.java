@@ -1,4 +1,5 @@
 
+
 package gui;
 
 import java.awt.*;
@@ -100,6 +101,7 @@ public class JPanelFormacion extends JPanel {
             edad++;
         }
         actualizarProgreso();
+        EstiloCreacion.panel(this);
     }
 
     private void avanzarAnio() {

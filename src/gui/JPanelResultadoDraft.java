@@ -65,5 +65,6 @@ public class JPanelResultadoDraft extends JPanel {
 		});
 
         add(btnContinuar, BorderLayout.SOUTH);
+        EstiloCreacion.panel(this);
     }
 }

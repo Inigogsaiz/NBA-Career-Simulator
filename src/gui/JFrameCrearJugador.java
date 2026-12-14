@@ -1,4 +1,5 @@
 
+
 package gui;
 
 import java.awt.*;
@@ -21,7 +22,7 @@ public class JFrameCrearJugador extends JFrame {
     public JFrameCrearJugador() {
 
         setTitle("NBA Career Simulator - Crear jugador");
-        setSize(800, 600);
+        setSize(900, 650);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
 
@@ -82,7 +83,7 @@ public class JFrameCrearJugador extends JFrame {
         grupo.add(rbEEUU);
         grupo.add(rbEuropa);
 
-        JPanel panelCamino = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel panelCamino = new JPanel(new GridBagLayout());
         panelCamino.add(rbEEUU);
         panelCamino.add(rbEuropa);
 
@@ -115,6 +116,7 @@ public class JFrameCrearJugador extends JFrame {
                 else mostrarFormacion(dao, perfil);
             } catch (Exception ex) { mostrarError(ex); }
         });
+        EstiloCreacion.panel(panelPrincipal);
     }
 
     private void crearJugador() {
