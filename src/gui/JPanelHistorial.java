@@ -3,10 +3,13 @@ package gui;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.util.ArrayList;
 
 import javax.swing.BorderFactory;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -29,6 +32,9 @@ public final class JPanelHistorial extends JPanel {
 	private static final Color COLOR_DORADO = new Color(220, 170, 75);
 	private JLabel lblDetalle = new JLabel("Elige una temporada para ver sus datos.", SwingConstants.CENTER);
 	private DefaultTableModel modelo;
+	private final JComboBox<String> comboTemporadas = new JComboBox<>();
+	private final ArrayList<Temporada> temporadas = new ArrayList<>();
+	private final JComboBox<String> comboEstadisticas = new JComboBox<>(new String[] {"Sin filtro", "PTS", "REB", "AST", "ROB", "TAP", "MIN"});
 
 	public JPanelHistorial() {
 		setLayout(new BorderLayout(0, 20));
@@ -38,10 +44,44 @@ public final class JPanelHistorial extends JPanel {
 		JLabel lblTitulo = new JLabel("HISTORIAL DE CARRERA");
 		lblTitulo.setFont(new Font("Arial", Font.BOLD, 24));
 		lblTitulo.setForeground(Color.WHITE);
+		
+		JTable tabla = crearTablaHistorial();
+		tabla.setAutoCreateRowSorter(true);
 
-		add(lblTitulo, BorderLayout.NORTH);
+		comboTemporadas.setFont(new Font("Arial", Font.BOLD, 14));
+		comboTemporadas.setBackground(COLOR_TARJETA);
+		comboTemporadas.setForeground(Color.WHITE);
+		comboTemporadas.setBorder(BorderFactory.createLineBorder(COLOR_DORADO));
+		comboTemporadas.addItem("Todas las temporadas");
 
-		JScrollPane scrollTabla = new JScrollPane(crearTablaHistorial());
+		comboEstadisticas.setFont(comboTemporadas.getFont());
+		comboEstadisticas.setBackground(COLOR_TARJETA);
+		comboEstadisticas.setForeground(Color.WHITE);
+		comboEstadisticas.setBorder(BorderFactory.createLineBorder(COLOR_DORADO));
+
+		JLabel lblAnio = new JLabel("Año");
+		lblAnio.setForeground(Color.WHITE);
+
+		JLabel lblEstadistica = new JLabel("Top 5 por media de partido");
+		lblEstadistica.setForeground(Color.WHITE);
+
+		JPanel panelFiltros = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+		panelFiltros.setOpaque(false);
+		panelFiltros.add(lblAnio);
+		panelFiltros.add(comboTemporadas);
+		panelFiltros.add(lblEstadistica);
+		panelFiltros.add(comboEstadisticas);
+
+		JPanel panelCabecera = new JPanel(new BorderLayout(0, 8));
+		panelCabecera.setOpaque(false);
+		panelCabecera.add(lblTitulo, BorderLayout.NORTH);
+		panelCabecera.add(panelFiltros, BorderLayout.CENTER);
+		add(panelCabecera, BorderLayout.NORTH);
+
+		comboTemporadas.addActionListener(e -> aplicarFiltros());
+		comboEstadisticas.addActionListener(e -> aplicarFiltros());
+
+		JScrollPane scrollTabla = new JScrollPane(tabla);
 		scrollTabla.setBorder(BorderFactory.createEmptyBorder());
 		scrollTabla.getViewport().setBackground(COLOR_TARJETA);
 
@@ -101,7 +141,6 @@ public final class JPanelHistorial extends JPanel {
 		tabla.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		tabla.setFillsViewportHeight(true);
 		tabla.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
-		tabla.setAutoCreateRowSorter(true);
 
 		// Cabecera
 		tabla.getTableHeader().setFont(new Font("Arial", Font.BOLD, 12));
@@ -177,6 +216,12 @@ public final class JPanelHistorial extends JPanel {
 	}
 	
 	public void añadirTemporada(Temporada temporada) {
+		temporadas.add(temporada);
+		comboTemporadas.addItem(temporada.getNombreTemporada());
+		aplicarFiltros();
+	}
+	
+	public void mostrarFila(Temporada temporada) {
 		int partidos = temporada.getPartidosJugados();
 		int ovrInicial = (int) Math.round(temporada.getOvrInicial());
 		int ovrFinal = (int) Math.round(temporada.getOvrFinal());
@@ -194,6 +239,50 @@ public final class JPanelHistorial extends JPanel {
 			ovrFinal,
 			ovrFinal - ovrInicial
 		});
+	}
+	
+	private void aplicarFiltros() {
+		modelo.setRowCount(0);
+
+		String anioElegido = (String) comboTemporadas.getSelectedItem();
+		boolean todosLosAnios = comboTemporadas.getSelectedIndex() == 0;
+
+		for (Temporada temporada : temporadas) {
+			if (todosLosAnios || temporada.getNombreTemporada().equals(anioElegido)) {
+				mostrarFila(temporada);
+			}
+		}
+
+		if (comboEstadisticas.getSelectedIndex() == 0) {
+			return;
+		}
+
+		String estadistica = (String) comboEstadisticas.getSelectedItem();
+		int columna = modelo.findColumn(estadistica);
+		int temporadasMostradas = 0;
+
+		for (int puesto = 0; puesto < 5 && puesto < modelo.getRowCount(); puesto++) {
+			int filaMejor = -1;
+			double mejorMedia = -1;
+
+			for (int fila = puesto; fila < modelo.getRowCount(); fila++) {
+				Double media = (Double) modelo.getValueAt(fila, columna);
+
+				if (media != null && media > mejorMedia) {
+					mejorMedia = media;
+					filaMejor = fila;
+				}
+			}
+
+			if (filaMejor == -1) {
+				break;
+			}
+
+			modelo.moveRow(filaMejor, filaMejor, puesto);
+			temporadasMostradas++;
+		}
+
+		modelo.setRowCount(temporadasMostradas);
 	}
 
 	private Double calcularMedia(int total, int partidos) {
