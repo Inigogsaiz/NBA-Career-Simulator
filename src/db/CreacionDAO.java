@@ -9,6 +9,9 @@ public class CreacionDAO {
     private final GestorDB db;
     public record Perfil(int id, String nombre, String nacionalidad, String posicion,
                          int dorsal, String estilo, String camino, Integer pick, String equipo) {}
+    public record Atributos(int tiro,int finalizacion,int pase,int defensa,int rebote,int fisico) {
+        public int ovr() { return Math.round((tiro+finalizacion+pase+defensa+rebote+fisico)/6f); }
+    }
     public record Entrenamiento(int edad, String decision) {}
 
     public CreacionDAO() throws java.io.IOException, ClassNotFoundException, SQLException {
@@ -79,17 +82,38 @@ public class CreacionDAO {
             if(s.executeUpdate()!=1) throw new SQLException("Draft no disponible");
         }
     }
+    public Atributos atributos(int id) throws SQLException {
+        Perfil p = obtener(id);
+        if(p == null) throw new SQLException("Jugador inexistente");
+        int[] a = {65,65,65,65,65,65};
+        switch(p.estilo()) {
+            case "Anotador": a[0]+=8; a[1]+=5; break;
+            case "Organizador": a[2]+=10; break;
+            case "Defensor": a[3]+=8; a[4]+=5; break;
+        }
+        for(Entrenamiento e : historial(id)) {
+            switch(e.decision()) {
+                case "Mejorar tiro": a[0]+=5; a[1]+=3; break;
+                case "Mejorar físico": a[5]+=5; a[4]+=3; break;
+                case "Mejorar defensa": a[3]+=5; a[4]+=3; break;
+                case "Mejorar visión de juego": a[2]+=5; break;
+            }
+        }
+        for(int j=0;j<a.length;j++) a[j]=Math.min(99,a[j]);
+        return new Atributos(a[0],a[1],a[2],a[3],a[4],a[5]);
+    }
     public Partida iniciarCarrera(int id) throws SQLException {
         Perfil p = obtener(id);
         if(p==null || p.pick()==null) throw new SQLException("Falta completar el Draft");
         SimuladorCarrera sim = new SimuladorCarrera();
-        int potencial = sim.calcularPotencial(76), mejora = sim.calcularEdadInicioMejora(19);
+        int ovr = atributos(id).ovr();
+        int potencial = sim.calcularPotencial(ovr), mejora = sim.calcularEdadInicioMejora(19);
         try(Connection c = db.abrirConexion()) {
             c.setAutoCommit(false);
             try {
                 int partida;
-                try(PreparedStatement s=c.prepareStatement("INSERT INTO Partida(nombre_jugador,equipo_actual,edad_actual,ovr_actual,potencial,edad_inicio_mejora,estancado) VALUES(?,?,19,76,?,?,0)", Statement.RETURN_GENERATED_KEYS)) {
-                    s.setString(1,p.nombre()); s.setString(2,p.equipo()); s.setInt(3,potencial); s.setInt(4,mejora); s.executeUpdate();
+                try(PreparedStatement s=c.prepareStatement("INSERT INTO Partida(nombre_jugador,equipo_actual,edad_actual,ovr_actual,potencial,edad_inicio_mejora,estancado) VALUES(?,?,19,?,?,?,0)", Statement.RETURN_GENERATED_KEYS)) {
+                    s.setString(1,p.nombre()); s.setString(2,p.equipo()); s.setInt(3,ovr); s.setInt(4,potencial); s.setInt(5,mejora); s.executeUpdate();
                     try(ResultSet r=s.getGeneratedKeys()) { if(!r.next()) throw new SQLException("Sin ID de partida"); partida=r.getInt(1); }
                 }
                 try(PreparedStatement s=c.prepareStatement("UPDATE Creacion SET id_partida=? WHERE id=? AND id_partida IS NULL")) {
@@ -100,9 +124,10 @@ public class CreacionDAO {
                     s.setInt(1,partida); s.setString(2,contrato.getEquipo()); s.setString(3,contrato.getLiga()); s.setDouble(4,contrato.getSalarioAnual()); s.setInt(5,contrato.getDuracionAnios()); s.setInt(6,contrato.getAniosRestantes()); s.setString(7,contrato.getRol()); s.setInt(8,contrato.getTemporadaInicio()); s.setBoolean(9,true); s.executeUpdate();
                 }
                 c.commit();
-                return new Partida(partida,p.nombre(),p.equipo(),19,76,potencial,mejora,false);
+                return new Partida(partida,p.nombre(),p.equipo(),19,ovr,potencial,mejora,false);
             } catch(SQLException e) { c.rollback(); throw e; }
         }
     }
     public GestorDB getGestor() { return db; }
 }
+

@@ -24,6 +24,7 @@ public class JPanelFormacion extends JPanel {
     private JTextArea txtHistorial;
     private JButton btnAvanzar;
     private JButton btnAnterior;
+    private final JProgressBar[] barras = new JProgressBar[6];
 
     public JPanelFormacion(CreacionDAO dao, CreacionDAO.Perfil perfil,
                            Runnable alTerminar) throws SQLException {
@@ -85,6 +86,18 @@ public class JPanelFormacion extends JPanel {
         );
 
         panelCentral.add(scroll, BorderLayout.CENTER);
+        JPanel atributos = new JPanel(new GridLayout(6,1,5,5));
+        String[] nombres = {"Tiro","Finalización","Pase","Defensa","Rebote","Físico"};
+        for(int i=0;i<barras.length;i++) {
+            JPanel fila = new JPanel(new BorderLayout(8,0));
+            fila.add(new JLabel(nombres[i]),BorderLayout.WEST);
+            barras[i]=new JProgressBar(0,99);
+            barras[i].setStringPainted(true);
+            fila.add(barras[i],BorderLayout.CENTER);
+            atributos.add(fila);
+        }
+        atributos.setPreferredSize(new Dimension(300,180));
+        panelCentral.add(atributos,BorderLayout.EAST);
         add(panelCentral, BorderLayout.CENTER);
 
         // BOTON
@@ -138,6 +151,11 @@ public class JPanelFormacion extends JPanel {
         } catch(SQLException ex) { JOptionPane.showMessageDialog(this,ex.getMessage()); }
     }
     private void actualizarProgreso() {
+        try {
+            var a=dao.atributos(id);
+            int[] valores={a.tiro(),a.finalizacion(),a.pase(),a.defensa(),a.rebote(),a.fisico()};
+            for(int i=0;i<barras.length;i++) { barras[i].setValue(valores[i]); barras[i].setString(valores[i]+" / 99"); }
+        } catch(SQLException ex) { JOptionPane.showMessageDialog(this,ex.getMessage()); }
         barraProgreso.setValue(edad - 16);
         lblEdad.setText("Edad actual: " + Math.min(edad,19) + " años");
         btnAnterior.setEnabled(edad > 16);
